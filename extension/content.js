@@ -1,7 +1,8 @@
 /* global stillRules */
 (() => {
-  const site = location.hostname.endsWith("instagram.com") ? "instagram" : "x";
+  const site = location.hostname.split(".").at(-2);
   const { storage } = globalThis.browser ?? globalThis.chrome;
+  const defaultMode = site === "youtube" ? "strict" : "viewer";
   let mode;
   let leaving = false;
   // Instagram Home interleaves recommendations with regular posts, then
@@ -152,6 +153,7 @@
   // Capture non-bubbling playback events, including on newly inserted posts.
   for (const event of ["play", "playing"])
     document.addEventListener(event, (e) => pause(e.target), true);
+  if (site === "youtube") document.addEventListener("yt-navigate-finish", update);
   if (window.navigation?.addEventListener) {
     window.navigation.addEventListener("currententrychange", update);
   }
@@ -176,10 +178,10 @@
     if (area !== "local") return;
     const filter = site === "instagram" && changes.followingOnly;
     if (filter) followingOnly = filter.newValue === true;
-    if (changes[site]) mode = changes[site].newValue ?? "viewer";
+    if (changes[site]) mode = changes[site].newValue ?? defaultMode;
     if (filter || changes[site]) update();
   });
-  storage.local.get({ [site]: "viewer", followingOnly: false }).then((settings) => {
+  storage.local.get({ [site]: defaultMode, followingOnly: false }).then((settings) => {
     followingOnly ??= settings.followingOnly;
     mode ??= settings[site];
     update();

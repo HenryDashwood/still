@@ -16,7 +16,13 @@ document.addEventListener("keydown", (event) => {
 
 async function init() {
   const storage = (globalThis.browser ?? globalThis.chrome).storage.local;
-  const saved = await storage.get({ instagram: "viewer", x: "viewer", followingOnly: false });
+  const saved = await storage.get({
+    instagram: "viewer",
+    x: "viewer",
+    youtube: "strict",
+    followingOnly: false,
+  });
+  if (saved.youtube === "viewer") saved.youtube = "strict";
   const following = document.querySelector("#following");
   following.checked = saved.followingOnly;
   following.disabled = false;

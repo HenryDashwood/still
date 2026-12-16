@@ -2,10 +2,13 @@
 // eslint-disable-next-line no-unused-vars
 function stillRules(site, mode, path) {
   if (mode === "off") return {};
-  const instagram = site === "instagram";
-  const inline = mode === "strict";
-  const feed = inline ? "strict" : "viewer";
-  if (instagram) {
+  const strict = mode === "strict";
+  if (site === "youtube") {
+    if (/^\/shorts(?:\/|$)/.test(path)) return { redirect: "/" };
+    return { style: "yt-hide" };
+  }
+  const feed = strict ? "strict" : "viewer";
+  if (site === "instagram") {
     if (/^\/(direct|stories|accounts|create)(\/|$)/i.test(path)) return {};
     if (/^\/reels?(\/|$)/i.test(path)) return { redirect: "/" };
     return { style: "ig-" + feed };
@@ -14,7 +17,7 @@ function stillRules(site, mode, path) {
   // Mobile X uses a separate viewer with a vertical carousel. Keep the
   // selected clip in viewer mode, but never open the carousel in strict mode.
   const media = path.match(/^(\/\w+\/status\/\d+)\/mediaViewer\/?$/i);
-  if (media) return inline ? { redirect: media[1] } : { style: "x-single" };
+  if (media) return strict ? { redirect: media[1] } : { style: "x-single" };
   const video = path.match(/^(\/(?:[\w]+|i\/web)\/status\/\d+)\/video(?:\/|$)/i);
   if (video) return { redirect: video[1] };
   if (/^\/i\/(?:videos?|immersive|video_feed|immersive_video)(\/|$)/i.test(path))

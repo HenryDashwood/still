@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
@@ -137,3 +138,101 @@ test("X mobile mediaViewer locks only the selected clip", async () => {
   listeners.change({ x: { newValue: "off" } }, "local");
   expect(swipe(0, 100)).toBe(false);
 });
+
+test("YouTube sends Shorts to Home and preserves regular pages", () => {
+  const rules = runInNewContext(read("rules.js") + "\nstillRules");
+  for (const path of ["/shorts", "/shorts/", "/shorts/abc-d_12345/"]) {
+    expect(rules("youtube", "strict", path)).toEqual({ redirect: "/" });
+    expect(rules("youtube", "viewer", path)).toEqual({ redirect: "/" });
+    expect(rules("youtube", "off", path)).toEqual({});
+  }
+  for (const path of ["/", "/watch", "/@creator/shorts", "/results", "/playlist", "/embed/abc"]) {
+    expect(rules("youtube", "strict", path)).toEqual({ style: "yt-hide" });
+  }
+});
+
+for (const hostname of ["www.youtube.com", "m.youtube.com", "youtube.com"]) {
+  test(hostname + " responds to changes and same-tab Shorts navigation", async () => {
+    expect(manifest.content_scripts[0].matches).toContain("https://" + hostname + "/*");
+    const events = {};
+    const on = (name, callback) => {
+      events[name] = callback;
+    };
+    const dataset = {};
+    const redirects = [];
+    const location = { hostname, pathname: "/watch", replace: (url) => redirects.push(url) };
+    class HTMLVideoElement {
+      paused = false;
+      closest() {
+        return true;
+      }
+      pause() {
+        this.paused = true;
+      }
+    }
+    const video = new HTMLVideoElement();
+    runInNewContext(scripts, {
+      HTMLVideoElement,
+      location,
+      document: {
+        documentElement: {
+          dataset,
+          removeAttribute: () => {
+            delete dataset.still;
+          },
+        },
+        addEventListener: on,
+        querySelectorAll: () => [video],
+      },
+      window: { addEventListener: on, navigation: { addEventListener: on } },
+      chrome: {
+        storage: {
+          local: { get: async (defaults) => ({ ...defaults, x: "off" }) },
+          onChanged: { addListener: (fn) => on("change", fn) },
+        },
+      },
+    });
+    await Bun.sleep(0);
+    const change = (newValue) => events.change({ youtube: { newValue } }, "local");
+    expect(dataset.still).toBe("yt-hide");
+    expect(video.paused).toBe(false);
+    change("off");
+    expect(dataset.still).toBeUndefined();
+    location.pathname = "/shorts/abc-d_12345";
+    events["yt-navigate-finish"]();
+    expect(redirects).toEqual([]);
+    change("strict");
+    events.currententrychange();
+    expect(redirects).toEqual(["/"]);
+    expect(video.paused).toBe(true);
+  });
+}
+
+for (const mode of ["yt-hide", "off"]) {
+  test("YouTube shelf visibility in " + mode, () => {
+    const window = new Window();
+    const { document } = window;
+    try {
+      // happy-dom skips rules with multiline functional selectors.
+      document.head.innerHTML = "<style>" + read("feed.css").replace(/\s+/g, " ") + "</style>";
+      const short =
+        '<ytm-shorts-lockup-view-model-v2><a href="/shorts/id">Clip</a></ytm-shorts-lockup-view-model-v2>';
+      document.body.innerHTML = `
+      <ytd-guide-entry-renderer id="guide"><a title="Shorts"></a></ytd-guide-entry-renderer>
+      <ytd-rich-section-renderer id="home"><ytd-rich-shelf-renderer is-shorts>${short}</ytd-rich-shelf-renderer></ytd-rich-section-renderer>
+      <grid-shelf-view-model id="search">${short}</grid-shelf-view-model>
+      <grid-shelf-view-model id="mixed">${short}<a href="/watch?v=id">Video</a></grid-shelf-view-model>
+      <main><video id="regular"></video></main>`;
+      if (mode !== "off") document.documentElement.dataset.still = mode;
+      const hidden = (id) =>
+        window.getComputedStyle(document.getElementById(id)).display === "none";
+      expect(hidden("guide")).toBe(mode !== "off");
+      expect(hidden("home")).toBe(mode === "yt-hide");
+      expect(hidden("search")).toBe(mode === "yt-hide");
+      expect(hidden("mixed")).toBe(false);
+      expect(hidden("regular")).toBe(false);
+    } finally {
+      window.close();
+    }
+  });
+}

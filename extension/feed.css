@@ -35,3 +35,41 @@ html[data-still="x-single"] body * {
 [data-still-suggestion] {
   display: none !important;
 }
+
+/* YouTube’s sidebar shortcut can have a title but no href. */
+html[data-still="yt-hide"] :is(a[href="/shorts"], a[href="/shorts/"]),
+html[data-still="yt-hide"]
+  :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer, ytm-pivot-bar-item-renderer):has(
+    a:is([href="/shorts"], [href="/shorts/"], [title="Shorts"], [aria-label="Shorts"])
+  ) {
+  display: none !important;
+}
+
+/* Target individual cards and Shorts shelves, never a mixed results list. */
+html[data-still="yt-hide"]
+  :is(
+    ytd-reel-shelf-renderer,
+    ytm-reel-shelf-renderer,
+    ytd-reel-item-renderer,
+    ytm-shorts-lockup-view-model,
+    ytm-shorts-lockup-view-model-v2,
+    ytd-rich-shelf-renderer[is-shorts],
+    ytm-shorts-shelf-renderer
+  ),
+html[data-still="yt-hide"]
+  :is(
+    ytd-rich-item-renderer,
+    ytd-video-renderer,
+    ytd-grid-video-renderer,
+    ytd-compact-video-renderer,
+    ytm-video-with-context-renderer,
+    ytm-compact-video-renderer,
+    ytm-rich-item-renderer,
+    yt-lockup-view-model
+  ):has(a[href^="/shorts/"]),
+html[data-still="yt-hide"]
+  grid-shelf-view-model:has(ytm-shorts-lockup-view-model-v2):not(:has(a[href^="/watch"])),
+html[data-still="yt-hide"] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-still="yt-hide"] :is(yt-tab-shape, ytm-tab-renderer):has(a[href$="/shorts"]) {
+  display: none !important;
+}

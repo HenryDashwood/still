@@ -103,6 +103,8 @@ test("Instagram switch persists separately from video choices", async () => {
   }
   try {
     const toggle = await open();
+    expect(document.querySelector("#youtube span").textContent.trim()).toBe("Hide Shorts");
+    expect(document.querySelectorAll("#youtube button")).toHaveLength(2);
     expect(toggle.checked).toBe(false);
     toggle.click();
     await Bun.sleep(0);
@@ -110,7 +112,11 @@ test("Instagram switch persists separately from video choices", async () => {
     document.querySelector('#instagram [data-mode="off"]').click();
     await Bun.sleep(0);
     expect(settings).toEqual({ followingOnly: true, instagram: "off" });
+    document.querySelector('#youtube [data-mode="off"]').click();
+    await Bun.sleep(0);
+    expect(settings).toEqual({ followingOnly: true, instagram: "off", youtube: "off" });
     expect((await open()).checked).toBe(true);
+    expect(document.querySelector("#youtube span").textContent.trim()).toBe("Off");
     expect(document.querySelector("#x span").textContent.trim()).toBe("Video viewer only");
   } finally {
     window.close();
