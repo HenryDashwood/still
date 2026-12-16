@@ -105,9 +105,10 @@ export async function edge(checkOnly = false, operationFile) {
   }
   if (checkOnly) {
     if (!operationFile || !(await Bun.file(operationFile).exists())) {
-      console.warn(
-        "::warning::Edge credentials present. Live authentication skipped because no saved operation is available.",
-      );
+      if (import.meta.main)
+        console.warn(
+          "::warning::Edge credentials present. Live authentication skipped because no saved operation is available.",
+        );
       return;
     }
     const saved = await Bun.file(operationFile).json();
