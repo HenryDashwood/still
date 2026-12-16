@@ -14,7 +14,12 @@ case "$platform" in
     contents=""
     ;;
   osx)
-    pkgutil --check-signature "$package"
+    installer=$(pkgutil --check-signature "$package")
+    grep -E '1[.] (3rd Party Mac Developer Installer|Mac Installer Distribution): .*[(]67F2439F4X[)]' <<< "$installer"
+    if [[ -n ${6:-} ]]; then
+      fingerprint=$(awk '/SHA256 Fingerprint:/ {getline; first=$0; getline; print first $0; exit}' <<< "$installer" | tr -d '[:space:]')
+      test "$fingerprint" = "$6"
+    fi
     pkgutil --expand-full "$package" "$work/expanded"
     app=$(find "$work/expanded" -name Still.app -type d -print -quit)
     contents="/Contents"
@@ -22,9 +27,14 @@ case "$platform" in
   *) exit 2 ;;
 esac
 
+expected_cert=${5:-}
 verify() {
   local bundle=$1 id=$2 plist="$1$contents/Info.plist"
   codesign --verify --deep --strict --verbose=2 "$bundle"
+  if [[ -n $expected_cert ]]; then
+    codesign -d --extract-certificates="$work/signing" "$bundle"
+    test "$(shasum -a 256 "$work/signing0" | awk '{print toupper($1)}')" = "$expected_cert"
+  fi
   local signature
   signature=$(codesign -dvv "$bundle" 2>&1)
   grep -Fx "Identifier=$id" <<< "$signature"

@@ -1,3 +1,5 @@
+require "base64"
+require "openssl"
 require "json"
 require "shellwords"
 require "tmpdir"
@@ -16,6 +18,25 @@ def check_export_compliance
   end
 end
 
+# Select by fingerprint so Xcode cannot silently fall back to another team key.
+private_lane :signing_certificate do |options|
+  password = ENV.fetch("APPLE_SIGNING_PASSWORD")
+  bytes = Base64.strict_decode64(ENV.fetch(options.fetch(:secret)))
+  path = File.join(options.fetch(:dir), "#{options.fetch(:secret)}.p12")
+  File.binwrite(path, bytes, perm: 0600)
+  import_certificate(
+    certificate_path: path, certificate_password: password,
+    keychain_name: ENV.fetch("MATCH_KEYCHAIN_NAME"),
+    keychain_password: ENV.fetch("MATCH_KEYCHAIN_PASSWORD")
+  )
+  # Decode the public certificate using the system tool for legacy PKCS#12 support.
+  result = IO.popen({"CERT_PASS" => password}, ["/usr/bin/openssl", "pkcs12", "-in", path,
+                    "-passin", "env:CERT_PASS", "-clcerts", "-nokeys"], &:read)
+  cert = OpenSSL::X509::Certificate.new(result)
+  {selector: OpenSSL::Digest::SHA1.hexdigest(cert.to_der).upcase,
+   fingerprint: OpenSSL::Digest::SHA256.hexdigest(cert.to_der).upcase}
+end
+
 # This lane only exports to disk. It has no delivery or review actions.
 lane :sign_only do
   check_export_compliance
@@ -26,18 +47,39 @@ lane :sign_only do
   build = Integer(ENV.fetch("GITHUB_RUN_NUMBER"), 10) * 100 + Integer(ENV.fetch("GITHUB_RUN_ATTEMPT"), 10)
   setup_ci if ENV["GITHUB_ACTIONS"] == "true"
   Dir.mktmpdir do |dir|
-    path = File.join(dir, "AuthKey.p8")
-    File.write(path, ENV.fetch("APP_STORE_CONNECT_KEY_P8"), perm: 0600)
-    auth = Shellwords.join(["-allowProvisioningUpdates", "-authenticationKeyPath", path,
-                            "-authenticationKeyID", ENV.fetch("APP_STORE_CONNECT_KEY_ID"),
-                            "-authenticationKeyIssuerID", ENV.fetch("APP_STORE_CONNECT_ISSUER_ID")])
+    app_cert = signing_certificate(dir: dir, secret: "APPLE_DISTRIBUTION_P12")
+    export = {method: "app-store-connect", destination: "export", signingStyle: "manual",
+              teamID: "67F2439F4X", signingCertificate: app_cert[:selector],
+              manageAppVersionAndBuildNumber: false, provisioningProfiles: {}}
+    if platform == "osx"
+      installer = signing_certificate(dir: dir, secret: "APPLE_MAC_INSTALLER_DISTRIBUTION_P12")
+      export[:installerSigningCertificate] = installer[:selector]
+    end
+
+    app_store_connect_api_key(
+      key_id: ENV.fetch("APP_STORE_CONNECT_KEY_ID"), issuer_id: ENV.fetch("APP_STORE_CONNECT_ISSUER_ID"),
+      key_content: ENV.fetch("APP_STORE_CONNECT_KEY_P8")
+    )
+    prefix = "Still CI #{platform} "
+    %w[com.henrydashwood.Still com.henrydashwood.Still.Extension].each do |bundle|
+      name = prefix + bundle
+      profile = Spaceship::ConnectAPI::Profile.all(filter: {name: name, profileState: "ACTIVE"}).find { |p| p.name == name }
+      UI.user_error!("Missing active profile #{name}") unless profile
+      suffix = platform == "ios" ? "mobileprovision" : "provisionprofile"
+      path = File.join(dir, "#{bundle}.#{suffix}")
+      File.binwrite(path, Base64.decode64(profile.profile_content))
+      install_provisioning_profile(path: path)
+      export[:provisioningProfiles][bundle] = profile.uuid
+    end
+    signing = Shellwords.join(["CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY=#{app_cert[:selector]}",
+                               "PROVISIONING_PROFILE_SPECIFIER=#{prefix}$(PRODUCT_BUNDLE_IDENTIFIER)"])
     # Xcode 27 uses project.xcproj. Gym still requires project.pbxproj.
     archive = "#{dir}/Still.xcarchive"
     output = "#{root}/dist/#{platform}/#{build}"
     xcodebuild(
       archive: true, project: "#{root}/apple/Still.xcodeproj", scheme: "Still (#{scheme})",
       configuration: "Release", archive_path: archive, derivedDataPath: "#{root}/dist/#{platform}/DerivedData",
-      destination: "generic/platform=#{scheme}", xcargs: auth,
+      destination: "generic/platform=#{scheme}", xcargs: signing,
       build_settings: {"MARKETING_VERSION" => version, "CURRENT_PROJECT_VERSION" => build.to_s}
     )
     # Xcode's rsync starts another rsync from PATH. Both must be Apple's version.
@@ -46,15 +88,15 @@ lane :sign_only do
       ENV["PATH"] = "/usr/bin:#{original_path}"
       xcodebuild(
         export_archive: true, archive_path: archive, export_path: output,
-        xcargs: auth, raw_buildlog: true,
-        export_options_plist: {method: "app-store-connect", destination: "export",
-                               signingStyle: "automatic", manageAppVersionAndBuildNumber: false}
+        raw_buildlog: true,
+        export_options_plist: export
       )
     ensure
       ENV["PATH"] = original_path
     end
     file = "#{output}/Still.#{platform == 'ios' ? 'ipa' : 'pkg'}"
-    sh("bash", "#{root}/scripts/verify-apple.sh", platform, file, version, build.to_s)
+    sh("bash", "#{root}/scripts/verify-apple.sh", platform, file, version, build.to_s,
+       app_cert.fetch(:fingerprint), installer&.fetch(:fingerprint).to_s)
     file
   end
 end

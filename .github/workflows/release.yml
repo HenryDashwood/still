@@ -154,6 +154,9 @@ jobs:
           STILL_PLATFORM: ${{ matrix.platform }}
           EXISTING_BUILD: ${{ inputs.existing_build }}
           APPLE_NO_NONEXEMPT_ENCRYPTION: ${{ vars.APPLE_NO_NONEXEMPT_ENCRYPTION }}
+          APPLE_DISTRIBUTION_P12: ${{ secrets.APPLE_DISTRIBUTION_P12 }}
+          APPLE_MAC_INSTALLER_DISTRIBUTION_P12: ${{ matrix.platform == 'osx' && secrets.APPLE_MAC_INSTALLER_DISTRIBUTION_P12 || '' }}
+          APPLE_SIGNING_PASSWORD: ${{ secrets.APPLE_SIGNING_PASSWORD }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
