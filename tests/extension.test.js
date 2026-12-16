@@ -218,14 +218,27 @@ for (const mode of ["yt-hide", "off"]) {
       const short =
         '<ytm-shorts-lockup-view-model-v2><a href="/shorts/id">Clip</a></ytm-shorts-lockup-view-model-v2>';
       document.body.innerHTML = `
+      <ytm-pivot-bar-item-renderer id="mobileShorts"><div role="tab" class="pivot-shorts"></div></ytm-pivot-bar-item-renderer>
+      <ytm-pivot-bar-item-renderer id="mobileHome"><div role="tab" class="pivot-w2w"></div></ytm-pivot-bar-item-renderer>
       <ytd-guide-entry-renderer id="guide"><a title="Shorts"></a></ytd-guide-entry-renderer>
       <ytd-rich-section-renderer id="home"><ytd-rich-shelf-renderer is-shorts>${short}</ytd-rich-shelf-renderer></ytd-rich-section-renderer>
+      <grid-shelf-view-model id="mobileSearch">
+        <div><ytm-shorts-lockup-view-model><a href="/shorts/id">Clip</a></ytm-shorts-lockup-view-model></div>
+        <div class="ytGridShelfViewModelGridShelfBottomButtonContainer"></div>
+      </grid-shelf-view-model>
+      <grid-shelf-view-model id="mobileMixed">
+        <ytm-shorts-lockup-view-model></ytm-shorts-lockup-view-model><a href="/watch?v=id">Video</a>
+      </grid-shelf-view-model>
       <grid-shelf-view-model id="search">${short}</grid-shelf-view-model>
       <grid-shelf-view-model id="mixed">${short}<a href="/watch?v=id">Video</a></grid-shelf-view-model>
       <main><video id="regular"></video></main>`;
       if (mode !== "off") document.documentElement.dataset.still = mode;
       const hidden = (id) =>
         window.getComputedStyle(document.getElementById(id)).display === "none";
+      expect(hidden("mobileShorts")).toBe(mode === "yt-hide");
+      expect(hidden("mobileHome")).toBe(false);
+      expect(hidden("mobileSearch")).toBe(mode === "yt-hide");
+      expect(hidden("mobileMixed")).toBe(false);
       expect(hidden("guide")).toBe(mode !== "off");
       expect(hidden("home")).toBe(mode === "yt-hide");
       expect(hidden("search")).toBe(mode === "yt-hide");
