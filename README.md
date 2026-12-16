@@ -1,6 +1,6 @@
 # Still
 
-Still blocks scrolling video viewers on X and Instagram in Chrome and Safari. Each browser keeps its own settings. Viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables video blocking for that site. Native social apps are unaffected.
+Still blocks scrolling video viewers on X and Instagram in Chrome, Firefox and Safari. Each browser keeps its own settings. Viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables video blocking for that site. Native social apps are unaffected.
 
 **Instagram → Following only** is a separate switch, off by default. On Home it hides suggested accounts, posts with a Follow or Sponsored label and recommendations after the caught-up message. It uses English page labels locally. Unlabelled recommendations and other languages can slip through. It does not download your following list.
 
@@ -8,11 +8,19 @@ Still blocks scrolling video viewers on X and Instagram in Chrome and Safari. Ea
 
 Run `bun install --frozen-lockfile`, then `bun test`, `bun lint` and `bun fmt --check`. Run `bun fmt` to rewrite files. The project pins Bun canary for formatting and linting.
 
-Edit the manifest, styles, popup and content scripts in `extension/`. Xcode references those files directly. Add new files to both extension targets and the Chrome package. The Swift code only hosts the extension and displays setup instructions. No server or native messaging is required.
+Edit the manifest, styles, popup and content scripts in `extension/`. Xcode references those files directly. Add new files to both extension targets and the shared packaging script. The Swift code only hosts the extension and displays setup instructions. No server or native messaging is required.
 
 ## Chrome
 
 Load `extension/` unpacked in chrome://extensions. Existing local profiles that loaded the project root have compatibility links. Use the subfolder on a fresh checkout. Reload the extension and refresh open tabs after content script changes. Run `bun run build:chrome` to create `dist/Still.zip`.
+
+## Firefox
+
+Run `bun run build:firefox` to create `dist/Still-firefox.zip` and an unpacked copy in `dist/firefox/`. The build adds Firefox’s ID and data collection declaration to the shared manifest. Keep the ID stable for updates. The Android minimum is Firefox 142.
+
+In desktop Firefox 140 or later, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `dist/firefox/manifest.json`. Allow access to Instagram and X and refresh open tabs. After edits, rebuild and click **Reload**. Temporary installs last until Firefox restarts.
+
+Run `bunx web-ext lint --source-dir dist/firefox` to validate the package. For the desktop-only Mozilla listing, run `bun run build:firefox:desktop` and submit `dist/Still-firefox-desktop.zip`. This omits the Android declaration so Mozilla allows desktop-only distribution.
 
 ## Safari
 
