@@ -87,36 +87,53 @@ export async function chrome(checkOnly = false) {
   console.log("Chrome:", published.state);
 }
 
-export async function edge(checkOnly = false) {
+export async function edge(checkOnly = false, operationFile) {
   const auth = {
     Authorization: "ApiKey " + required("EDGE_API_KEY"),
     "X-ClientID": required("EDGE_CLIENT_ID"),
   };
-  if (checkOnly) {
-    console.log("Edge credentials present. Live verification requires an operation ID.");
-    return;
-  }
   const url =
     "https://api.addons.microsoftedge.microsoft.com/v1/products/d84cd8b4-ed2c-4645-8581-67f96727a630/submissions";
-  async function operation(path, headers, body) {
-    const res = await request(url + path, { ...auth, ...headers }, body);
-    const id = res.headers.get("location")?.split("/").filter(Boolean).pop();
-    if (res.status !== 202 || !id) throw new Error("Expected Edge operation ID");
+  const paths = new Map([
+    ["upload", "/draft/package"],
+    ["publish", ""],
+  ]);
+  function statusUrl({ kind, id }) {
+    if (!paths.has(kind) || typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(id))
+      throw new Error("Invalid Edge operation");
+    return url + paths.get(kind) + "/operations/" + id;
+  }
+  if (checkOnly) {
+    if (!operationFile || !(await Bun.file(operationFile).exists())) {
+      console.warn(
+        "::warning::Edge credentials present. Live authentication skipped because no saved operation is available.",
+      );
+      return;
+    }
+    const saved = await Bun.file(operationFile).json();
+    const { status } = await (await request(statusUrl(saved), auth)).json();
+    if (!["Succeeded", "InProgress", "Failed"].includes(status))
+      throw new Error("Unexpected Edge status response");
+    console.log("Edge authentication verified. Previous", saved.kind, "status:", status);
+    return;
+  }
+  async function operation(kind, headers, body) {
+    const res = await request(url + paths.get(kind), { ...auth, ...headers }, body);
+    const location = res.headers.get("location");
+    if (res.status !== 202 || !location) throw new Error("Expected Edge operation ID");
+    const id = new URL(location, url).pathname.split("/").filter(Boolean).pop();
+    const endpoint = statusUrl({ kind, id });
+    // Preserve the latest accepted operation even if polling fails or times out.
+    if (operationFile) await Bun.write(operationFile, JSON.stringify({ kind, id }));
     await poll(async () => {
-      const { status } = await (
-        await request(url + path + "/operations/" + encodeURIComponent(id), auth)
-      ).json();
+      const { status } = await (await request(endpoint, auth)).json();
       if (status === "InProgress") return false;
       if (status !== "Succeeded") throw new Error("Edge operation: " + status);
       return true;
     });
   }
-  await operation(
-    "/draft/package",
-    { "Content-Type": "application/zip" },
-    Bun.file("dist/Still.zip"),
-  );
-  await operation("", json, JSON.stringify({ notes }));
+  await operation("upload", { "Content-Type": "application/zip" }, Bun.file("dist/Still.zip"));
+  await operation("publish", json, JSON.stringify({ notes }));
   console.log("Edge submission accepted");
 }
 
@@ -192,6 +209,7 @@ if (import.meta.main) {
     const target = process.env.RELEASE_TARGET;
     if (!["check", "all", process.argv[2]].includes(target))
       throw new Error("Missing or mismatched release target");
-    await run(target === "check");
+    if (run === edge) await edge(target === "check", process.env.EDGE_OPERATION_FILE);
+    else await run(target === "check");
   }
 }

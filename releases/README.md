@@ -10,9 +10,11 @@ gh workflow run release.yml --ref master -f target=all
 gh run list --workflow release.yml
 ```
 
-Run `gh workflow run release.yml --ref master -f target=check` to read Chrome status and the authenticated Mozilla profile, and check that both Edge secrets are present. Edge only provides read endpoints for existing operation IDs. This check skips Apple and sends no uploads.
+Run `gh workflow run release.yml --ref master -f target=check` to read Chrome status and the authenticated Mozilla profile, and authenticate with Edge using the latest saved operation. This check skips Apple and sends no uploads.
 
 Run `gh workflow run release.yml --ref master -f target=sign` for an Apple signing test. Approve the apple environment on the run page. Both platforms archive and export to the runner's disk. The signing lane verifies the app, embedded extension, Mac installer, versions and encryption flag without uploading to Apple. The test reads active provisioning profiles and does not create or revoke signing assets. The runner discards the signed packages after the job.
+
+Edge releases save the upload operation ID as soon as Microsoft accepts the package. The publish ID replaces it when Microsoft accepts the submission. Only the operation type and ID go into the `edge-operation` GitHub artifact, which follows repository retention settings. Checks read the newest available artifact from master and make one authenticated GET. A failed historical operation can still confirm authentication. Before the first API release or after artifact expiry, the check warns that only secret presence was verified. If Microsoft rejects a saved ID, the check fails without retrying the submission.
 
 Targets are `package` (default), `check`, `sign`, `all`, `chrome`, `edge`, `firefox`, `ios` and `osx`. Submissions request standard publication after approval. Verify status in each store. An accepted submission can still be rejected. If a job times out, check for a successful upload before retrying. For an already processed Apple build, supply its number with the same version on master, e.g. `-f target=ios -f existing_build=301`. If Mozilla creates a version but updating notes fails, edit that version's release notes in Developer Hub.
 

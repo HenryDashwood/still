@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test, spyOn } from "bun:test";
 import { chrome, edge, firefox } from "../scripts/release.js";
 import manifest from "../extension/manifest.json";
@@ -57,6 +60,45 @@ test("Edge polls upload and publication and sends shared notes", async () => {
     (await Bun.file(`releases/${manifest.version}.json`).json()).notes,
   );
   expect(calls[3].url).toEndWith("/submissions/operations/123");
+});
+test("Edge reuses the latest operation with authenticated GET requests only", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "still-edge-"));
+  const file = join(dir, "edge", "operation.json");
+  const release = () => edge(false, file);
+  const check = () => edge(true, file);
+  try {
+    await simulate(edgeKeys, [], check);
+    await expect(simulate(edgeKeys, [operation(), { status: "Failed" }], release)).rejects.toThrow(
+      "Failed",
+    );
+    const [upload] = await simulate(edgeKeys, [{ status: "Failed" }], check);
+    expect(upload.method).toBe("GET");
+    expect(upload.url).toEndWith("/draft/package/operations/123");
+
+    const published = new Response(null, {
+      status: 202,
+      headers: { location: "/operations/abc-456?ignored=true" },
+    });
+    await simulate(
+      edgeKeys,
+      [operation(), { status: "Succeeded" }, published, { status: "Succeeded" }],
+      release,
+    );
+    expect(await Bun.file(file).json()).toEqual({ kind: "publish", id: "abc-456" });
+    const [read] = await simulate(edgeKeys, [{ status: "Succeeded" }], check);
+    expect(read.method).toBe("GET");
+    expect(read.headers).toEqual({ Authorization: "ApiKey test", "X-ClientID": "test" });
+    expect(read.url).toEndWith("/submissions/operations/abc-456");
+    for (const status of [401, 403, 404]) {
+      await expect(simulate(edgeKeys, [new Response(null, { status })], check)).rejects.toThrow(
+        "HTTP " + status,
+      );
+    }
+    await Bun.write(file, JSON.stringify({ kind: "publish", id: "../other" }));
+    await expect(simulate(edgeKeys, [], check)).rejects.toThrow("Invalid Edge operation");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 test("Mozilla uploads source and patches notes separately", async () => {
   const calls = await simulate(

@@ -75,6 +75,7 @@ jobs:
 
   browsers:
     permissions:
+      actions: read
       contents: read
       id-token: write
     env:
@@ -111,11 +112,32 @@ jobs:
           CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
           CHROME_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
         run: bun scripts/release.js chrome
+      - name: Find the latest Edge operation on master
+        if: matrix.store == 'edge' && inputs.target == 'check'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=edge-operation&per_page=100" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "master" and .workflow_run.head_repository_id == .workflow_run.repository_id)] | max_by(.created_at) | .workflow_run.id // empty')
+          if [[ -n "$run" ]]; then
+            gh run download "$run" --name edge-operation --dir "$RUNNER_TEMP/edge"
+            test -s "$RUNNER_TEMP/edge/operation.json"
+          fi
       - if: matrix.store == 'edge'
         env:
+          EDGE_OPERATION_FILE: ${{ runner.temp }}/edge/operation.json
           EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
         run: bun scripts/release.js edge
+      - name: Save the latest accepted Edge operation
+        if: always() && matrix.store == 'edge' && (inputs.target == 'edge' || inputs.target == 'all')
+        uses: actions/upload-artifact@v7
+        with:
+          name: edge-operation
+          path: ${{ runner.temp }}/edge/operation.json
+          overwrite: true
+          if-no-files-found: ignore
       - if: matrix.store == 'firefox'
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
