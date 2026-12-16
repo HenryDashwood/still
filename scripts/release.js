@@ -1,0 +1,185 @@
+import { $ } from "bun";
+import { createHmac, randomUUID } from "node:crypto";
+import manifest from "../extension/manifest.json";
+
+const { version } = manifest;
+const { appleVersion, notes } = await Bun.file(`releases/${version}.json`).json();
+if (!/^\d+\.\d+(\.\d+)?$/.test(appleVersion) || !notes?.trim() || notes.length > 500)
+  throw new Error("Check Apple version and release notes (1–500 characters)");
+if (process.env.GITHUB_REF_TYPE === "tag" && process.env.GITHUB_REF_NAME !== "v" + version)
+  throw new Error("Tag must match extension/manifest.json");
+
+export async function prepare() {
+  // The AMO source archive and both binaries must use the same inputs.
+  const dirty = await $`git status --porcelain -- extension scripts/package-extension.js`.text();
+  if (dirty.trim()) throw new Error("Commit package inputs before preparing a release");
+  for (const target of ["chrome", "firefox-desktop"])
+    await $`${process.execPath} scripts/package-extension.js ${target}`;
+  await $`git archive --format=zip -o dist/Still-firefox-desktop-source.zip HEAD extension scripts/package-extension.js package.json bun.lock bunfig.toml README.md`;
+  await Bun.write("dist/notes.txt", notes + "\n");
+  console.log(`Still ${version} / Safari ${appleVersion}\n${notes}`);
+}
+
+function required(key) {
+  if (!process.env[key]) throw new Error("Missing " + key);
+  return process.env[key];
+}
+
+async function request(url, headers, body, method = body ? "POST" : "GET") {
+  const response = await fetch(url, {
+    method,
+    headers,
+    body,
+    redirect: "error",
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!response.ok) throw new Error(`${new URL(url).pathname}: HTTP ${response.status}`);
+  return response;
+}
+
+async function poll(check) {
+  for (let i = 0; i < 60; i++) {
+    const result = await check();
+    if (result) return result;
+    await Bun.sleep(5000);
+  }
+  throw new Error("Operation timed out. Check the store before retrying.");
+}
+
+const json = { "Content-Type": "application/json" };
+export async function chrome() {
+  const id = required("CHROME_EXTENSION_ID");
+  if (!/^[a-p]{32}$/.test(id)) throw new Error("Invalid Chrome extension ID");
+  const token = await (
+    await request(
+      "https://oauth2.googleapis.com/token",
+      {},
+      new URLSearchParams({
+        client_id: required("CHROME_CLIENT_ID"),
+        client_secret: required("CHROME_CLIENT_SECRET"),
+        refresh_token: required("CHROME_REFRESH_TOKEN"),
+        grant_type: "refresh_token",
+      }),
+    )
+  ).json();
+  if (!token.access_token) throw new Error("Chrome OAuth failed");
+  const auth = { Authorization: "Bearer " + token.access_token };
+  const base = "https://chromewebstore.googleapis.com/";
+  const item = "v2/publishers/b8499078-cbd9-48a9-9e67-aee7fc0ab2cf/items/" + id;
+  const status = async () => (await request(base + item + ":fetchStatus", auth)).json();
+  const current = await status();
+  if (["PENDING_REVIEW", "STAGED"].includes(current.submittedItemRevisionStatus?.state))
+    throw new Error("Chrome already has a pending submission");
+  const upload = await (
+    await request(
+      base + "upload/" + item + ":upload",
+      { ...auth, "Content-Type": "application/zip" },
+      Bun.file("dist/Still.zip"),
+    )
+  ).json();
+  let state = upload.uploadState;
+  if (state === "IN_PROGRESS")
+    state = await poll(async () => {
+      const next = (await status()).lastAsyncUploadState;
+      return next !== "IN_PROGRESS" && next;
+    });
+  if (state !== "SUCCEEDED" || (upload.crxVersion && upload.crxVersion !== version))
+    throw new Error("Check Chrome upload: " + state);
+  const published = await (
+    await request(base + item + ":publish", { ...auth, ...json }, "{}")
+  ).json();
+  if (!["PENDING_REVIEW", "PUBLISHED", "STAGED", "PUBLISHED_TO_TESTERS"].includes(published.state))
+    throw new Error("Check Chrome publish status: " + published.state);
+  console.log("Chrome:", published.state);
+}
+
+export async function edge() {
+  const auth = {
+    Authorization: "ApiKey " + required("EDGE_API_KEY"),
+    "X-ClientID": required("EDGE_CLIENT_ID"),
+  };
+  const url =
+    "https://api.addons.microsoftedge.microsoft.com/v1/products/d84cd8b4-ed2c-4645-8581-67f96727a630/submissions";
+  async function operation(path, headers, body) {
+    const res = await request(url + path, { ...auth, ...headers }, body);
+    const id = res.headers.get("location")?.split("/").filter(Boolean).pop();
+    if (res.status !== 202 || !id) throw new Error("Expected Edge operation ID");
+    await poll(async () => {
+      const { status } = await (
+        await request(url + path + "/operations/" + encodeURIComponent(id), auth)
+      ).json();
+      if (status === "InProgress") return false;
+      if (status !== "Succeeded") throw new Error("Edge operation: " + status);
+      return true;
+    });
+  }
+  await operation(
+    "/draft/package",
+    { "Content-Type": "application/zip" },
+    Bun.file("dist/Still.zip"),
+  );
+  await operation("", json, JSON.stringify({ notes }));
+  console.log("Edge submission accepted");
+}
+
+export async function firefox() {
+  const base = "https://addons.mozilla.org/api/v5/addons/";
+  const addon = base + "addon/still-feed-control/";
+  function auth() {
+    const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const iat = Math.floor(Date.now() / 1000);
+    const data =
+      encode({ alg: "HS256", typ: "JWT" }) +
+      "." +
+      encode({ iss: required("AMO_JWT_ISSUER"), jti: randomUUID(), iat, exp: iat + 60 });
+    return {
+      Authorization:
+        "JWT " +
+        data +
+        "." +
+        createHmac("sha256", required("AMO_JWT_SECRET")).update(data).digest("base64url"),
+    };
+  }
+  const info = await (await request(addon, auth())).json();
+  if (info.guid !== "still@henrydashwood.com" || !info.default_locale)
+    throw new Error("Check Mozilla listing");
+  const body = new FormData();
+  body.set("channel", "listed");
+  body.set("upload", Bun.file("dist/Still-firefox-desktop.zip"), "Still.zip");
+  const { uuid } = await (await request(base + "upload/", auth(), body)).json();
+  if (!uuid) throw new Error("Missing Mozilla upload id");
+  await poll(async () => {
+    const result = await (await request(base + "upload/" + uuid + "/", auth())).json();
+    if (!result.processed) return false;
+    if (!result.valid || result.version !== version)
+      throw new Error("Check Mozilla validation for " + uuid);
+    return true;
+  });
+  const form = new FormData();
+  form.set("upload", uuid);
+  form.set("source", Bun.file("dist/Still-firefox-desktop-source.zip"), "source.zip");
+  form.set(
+    "approval_notes",
+    "Run bun scripts/package-extension.js firefox-desktop from the source root. The JavaScript is shipped unchanged. Test YouTube Shorts and a regular watch link.",
+  );
+
+  const created = await (await request(addon + "versions/", auth(), form)).json();
+  if (created.version !== version) throw new Error("Verify Mozilla version before retrying");
+  // Mozilla only accepts source as multipart and translated metadata as JSON.
+  console.log("Mozilla version submitted", created.version);
+  await request(
+    addon + "versions/" + created.id + "/",
+    { ...auth, ...json },
+    JSON.stringify({
+      release_notes: { [info.default_locale]: notes },
+    }),
+    "PATCH",
+  );
+}
+
+if (import.meta.main) {
+  const actions = new Map(Object.entries({ prepare, chrome, edge, firefox }));
+  const run = actions.get(process.argv[2]);
+  if (!run) throw new Error("Expected prepare, chrome, edge or firefox");
+  await run();
+}

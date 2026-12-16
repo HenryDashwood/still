@@ -1,0 +1,139 @@
+name: Release Still
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Choose a destination to submit for review
+        type: choice
+        default: package
+        options: [package, all, chrome, edge, firefox, ios, osx]
+      existing_build:
+        description: Optional processed Apple build number for a single-platform retry
+        required: false
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: still-release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      browsers: ${{ steps.plan.outputs.browsers }}
+      apple: ${{ steps.plan.outputs.apple }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          TARGET: ${{ inputs.target || 'package' }}
+          BUILD: ${{ inputs.existing_build }}
+        run: |
+          set -eu
+          if [[ "$TARGET" != package && "$GITHUB_REF" != refs/heads/master ]]; then
+            echo "Submit from master only" >&2
+            exit 1
+          fi
+          if [[ -n "$BUILD" && ( ! "$BUILD" =~ ^[0-9]+$ || ! "$TARGET" =~ ^(ios|osx)$ ) ]]; then
+            echo "Choose ios or osx and a numeric build number" >&2
+            exit 1
+          fi
+          for group in browsers apple; do
+            targets='["chrome","edge","firefox"]'
+            if [[ "$group" == apple ]]; then targets='["ios","osx"]'; fi
+            echo "$group=$(jq -c --arg t "$TARGET" 'map(select($t=="all" or .==$t))' <<< "$targets")" >> "$GITHUB_OUTPUT"
+          done
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint && bun test
+      - run: bun scripts/release.js prepare
+      - run: cat dist/notes.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: still
+          if-no-files-found: error
+          path: |
+            dist/Still.zip
+            dist/Still-firefox-desktop.zip
+            dist/Still-firefox-desktop-source.zip
+            dist/notes.txt
+
+  browsers:
+    needs: package
+    if: needs.package.outputs.browsers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        store: ${{ fromJSON(needs.package.outputs.browsers) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ matrix.store }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/download-artifact@v8
+        with:
+          name: still
+          path: dist
+      - if: matrix.store == 'chrome'
+        env:
+          CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: bun scripts/release.js chrome
+      - if: matrix.store == 'edge'
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: bun scripts/release.js edge
+      - if: matrix.store == 'firefox'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: bun scripts/release.js firefox
+
+  safari:
+    needs: package
+    if: needs.package.outputs.apple != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        platform: ${{ fromJSON(needs.package.outputs.apple) }}
+    runs-on: ${{ vars.APPLE_RUNNER || 'macos-latest' }}
+    timeout-minutes: 60
+    environment: apple
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: |
+          set -eu
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | grep -E '/Xcode_27(\.[0-9]+)*\.app$' | sort -V | tail -1 || true)
+          if [[ -n "$xcode" ]]; then export DEVELOPER_DIR="$xcode/Contents/Developer"; fi
+          xcodebuild -version | grep '^Xcode 27'
+          echo "DEVELOPER_DIR=${DEVELOPER_DIR:-$(xcode-select -p)}" >> "$GITHUB_ENV"
+          gem install fastlane -v 2.243.0 --no-document
+          ruby -c fastlane/Fastfile
+      - name: Sign, upload and submit
+        env:
+          STILL_PLATFORM: ${{ matrix.platform }}
+          EXISTING_BUILD: ${{ inputs.existing_build }}
+          APPLE_NO_NONEXEMPT_ENCRYPTION: ${{ vars.APPLE_NO_NONEXEMPT_ENCRYPTION }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: fastlane safari

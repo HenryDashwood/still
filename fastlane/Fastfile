@@ -1,0 +1,53 @@
+require "json"
+require "shellwords"
+require "tmpdir"
+
+# Both platforms use the same App Store Connect record.
+lane :safari do
+  root = File.expand_path("..", Dir.pwd)
+  version = JSON.parse(File.read("#{root}/extension/manifest.json")).fetch("version")
+  release = JSON.parse(File.read("#{root}/releases/#{version}.json"))
+  platform = ENV.fetch("STILL_PLATFORM")
+  scheme = {"ios" => "iOS", "osx" => "macOS"}.fetch(platform)
+  key_id = ENV.fetch("APP_STORE_CONNECT_KEY_ID")
+  issuer = ENV.fetch("APP_STORE_CONNECT_ISSUER_ID")
+  key = ENV.fetch("APP_STORE_CONNECT_KEY_P8")
+  api = app_store_connect_api_key(key_id: key_id, issuer_id: issuer, key_content: key)
+  listing = File.read("#{root}/store/apple/listing.md")
+  description, review = listing.split("## Description\n").fetch(1).split("## Review notes\n")
+  unless ENV["APPLE_NO_NONEXEMPT_ENCRYPTION"] == "true"
+    UI.user_error!("Confirm export compliance for this release before submitting")
+  end
+  setup_ci
+  Dir.mktmpdir do |dir|
+    path = File.join(dir, "AuthKey.p8")
+    File.write(path, key, perm: 0600)
+    auth = Shellwords.join(["-allowProvisioningUpdates", "-authenticationKeyPath", path,
+                            "-authenticationKeyID", key_id, "-authenticationKeyIssuerID", issuer])
+    build = ENV.fetch("GITHUB_RUN_NUMBER").to_i * 100 + ENV.fetch("GITHUB_RUN_ATTEMPT").to_i
+    args = {
+      api_key: api, app_identifier: "com.henrydashwood.Still", platform: platform,
+      app_version: release.fetch("appleVersion"), force: true, skip_screenshots: true,
+      release_notes: {"en-GB" => release.fetch("notes")},
+      description: {"en-GB" => description.strip}, app_review_information: {notes: review.strip},
+      submit_for_review: true, automatic_release: true, reject_if_possible: false,
+      submission_information: {export_compliance_uses_encryption: false},
+      precheck_include_in_app_purchases: false
+    }
+    existing = ENV.fetch("EXISTING_BUILD", "")
+    if existing.empty?
+      file = build_app(
+        project: "#{root}/apple/Still.xcodeproj", scheme: "Still (#{scheme})",
+        configuration: "Release", output_directory: "#{root}/dist",
+        destination: platform == "ios" ? "generic/platform=iOS" : "generic/platform=macOS",
+        xcargs: "#{auth} MARKETING_VERSION=#{release.fetch('appleVersion')} CURRENT_PROJECT_VERSION=#{build}",
+        export_xcargs: auth, export_method: "app-store-connect",
+        export_options: {signingStyle: "automatic", manageAppVersionAndBuildNumber: false}
+      )
+      args[platform == "ios" ? :ipa : :pkg] = file
+    else
+      args.merge!(skip_binary_upload: true, build_number: existing)
+    end
+    upload_to_app_store(**args)
+  end
+end

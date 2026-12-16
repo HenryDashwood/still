@@ -2,23 +2,24 @@
 
 ## Summary
 
-Block scrolling video viewers on Instagram and X. Keep inline videos or hide them too, and filter Instagram suggestions.
+Hide YouTube Shorts, block scrolling video viewers on Instagram and X, and filter Instagram suggestions.
 
 ## Store description
 
 Keep up with people you follow without getting pulled into an endless video feed.
 
-Still lets you choose how Instagram and X work in Firefox. By default, it blocks the scrolling video viewers on both sites while keeping videos in regular posts available.
+Still lets you choose how Instagram, X and YouTube work in Firefox. By default, it blocks the scrolling video viewers on Instagram and X while keeping videos in regular posts available.
 
-Open Still in the Firefox toolbar to change either site independently.
+Open Still in the Firefox toolbar to change each site independently.
 
+• YouTube — Hide Shorts and return to Home when you open a Shorts link. Regular videos stay available.
 • Instagram — Block the Reels viewer, hide inline videos too, or turn video blocking off.
 • Following only — Hide suggested posts, suggested accounts and labelled sponsored posts on Instagram Home. This optional switch works independently of Reels blocking.
 • X — Block the scrolling video viewer or hide inline videos too.
 
 Following only uses English labels on Instagram. Some recommendations may slip through when labels are missing or the site changes.
 
-Your settings stay in this browser. Still runs locally without analytics or a separate account. It works on the websites in Firefox. It does not change the native Instagram or X apps.
+Your settings stay in this browser. Still runs locally without analytics or a separate account. It works on the websites in Firefox. It does not change the native apps.
 
 ## Dashboard fields
 
@@ -33,15 +34,15 @@ Your settings stay in this browser. Still runs locally without analytics or a se
 
 ## Single purpose
 
-Give users control over distracting content in their Instagram and X feeds by filtering scrolling video viewers, inline videos and Instagram recommendations.
+Give users control over distracting content in their Instagram, X and YouTube feeds by filtering scrolling video viewers, inline videos and Instagram recommendations.
 
 ## Storage permission
 
-Save the two site-specific video blocking choices and the Instagram Following only preference locally, and apply changes to open tabs.
+Save the site-specific video blocking choices and the Instagram Following only preference locally, and apply changes to open tabs.
 
 ## Site access
 
-Still needs to read and modify pages on Instagram and X to recognise video viewers, hide selected posts, pause hidden videos and stop scrolling to the next clip. Its content scripts run only on the listed Instagram and X hosts.
+Still needs to read and modify pages on Instagram, X and YouTube to recognise video viewers, hide selected posts, pause hidden videos and stop scrolling to the next clip. Its content scripts run only on the listed Instagram, X and YouTube hosts.
 
 ## Data and remote code
 
@@ -49,4 +50,4 @@ All filtering is local. Still transmits no user data off the device. All executa
 
 ## Reviewer instructions
 
-Still requires no account of its own. For full feed testing use signed-in Instagram and X web sessions. With default settings, visit https://www.instagram.com/reels/ and https://x.com/i/videos and confirm that Still returns you to the respective home feeds. Open the toolbar popup and select Instagram. Enable Following only on English Instagram Home with suggestions present. Check that suggested posts disappear and that turning the switch off restores them. Choose the strict video option for each site to hide inline videos. Turn video blocking off to restore the normal viewers. Reopen the popup to check that settings persist.
+Open https://www.youtube.com/shorts/ and check that Still returns to Home. Check that regular videos remain available. Still requires no account of its own. For full feed testing use signed-in Instagram and X web sessions. With default settings, visit https://www.instagram.com/reels/ and https://x.com/i/videos and confirm that Still returns you to the respective home feeds. Open the toolbar popup and select Instagram. Enable Following only on English Instagram Home with suggestions present. Check that suggested posts disappear and that turning the switch off restores them. Choose the strict video option for Instagram and X to hide inline videos. Turn video blocking off to restore the normal viewers. Reopen the popup to check that settings persist.

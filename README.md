@@ -46,3 +46,7 @@ Open `apple/Still.xcodeproj` in Xcode. Run Still (macOS) or Still (iOS). The com
 3. Switch X and Instagram independently to strict mode. Check newly loaded videos, photo posts, messages and back navigation.
 4. Choose Off and confirm the viewer opens normally. Reopen the popup and check that choices persist.
 5. On desktop and mobile YouTube, check Home, search and a regular video. Direct Shorts links should return to Home. Switch off and check that Shorts return.
+
+## Releases
+
+See [Releasing Still](releases/README.md) for the shared notes, GitHub Actions workflow and store setup.
