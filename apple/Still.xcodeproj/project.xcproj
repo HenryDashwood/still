@@ -27,42 +27,6 @@
             "Still (iOS)/resources",
             "Still (macOS)/resources",
           ],
-        }, {
-          "kind": "group",
-          "path": "Resources",
-          "children": [
-            {
-              "kind": "variant-group",
-              "name": "Main.html",
-              "target-membership": [
-                "Still (iOS)/resources",
-                "Still (macOS)/resources",
-              ],
-              "children": [
-                {
-                  "path": "Base.lproj/Main.html",
-                },
-              ],
-            }, {
-              "path": "Icon.png",
-              "target-membership": [
-                "Still (iOS)/resources",
-                "Still (macOS)/resources",
-              ],
-            }, {
-              "path": "Style.css",
-              "target-membership": [
-                "Still (iOS)/resources",
-                "Still (macOS)/resources",
-              ],
-            }, {
-              "path": "Script.js",
-              "target-membership": [
-                "Still (iOS)/resources",
-                "Still (macOS)/resources",
-              ],
-            },
-          ],
         },
       ],
     }, {
@@ -228,10 +192,12 @@
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
+        "DEVELOPMENT_TEAM": "67F2439F4X",
         "CURRENT_PROJECT_VERSION": "1",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "iOS (App)/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Still",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.productivity",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchStoryboardName": "LaunchScreen",
         "INFOPLIST_KEY_UIMainStoryboardFile": "Main",
@@ -246,8 +212,6 @@
         "OTHER_LDFLAGS": [
           "-framework",
           "SafariServices",
-          "-framework",
-          "WebKit",
         ],
         "PRODUCT_BUNDLE_IDENTIFIER": "com.henrydashwood.Still",
         "PRODUCT_NAME": "Still",
@@ -283,6 +247,7 @@
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
+        "DEVELOPMENT_TEAM": "67F2439F4X",
         "CURRENT_PROJECT_VERSION": "1",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
@@ -291,6 +256,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "macOS (App)/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Still",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.productivity",
         "INFOPLIST_KEY_NSMainStoryboardFile": "Main",
         "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
         "LD_RUNPATH_SEARCH_PATHS": [
@@ -302,8 +268,6 @@
         "OTHER_LDFLAGS": [
           "-framework",
           "SafariServices",
-          "-framework",
-          "WebKit",
         ],
         "PRODUCT_BUNDLE_IDENTIFIER": "com.henrydashwood.Still",
         "PRODUCT_NAME": "Still",
@@ -328,6 +292,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
+        "DEVELOPMENT_TEAM": "67F2439F4X",
         "CURRENT_PROJECT_VERSION": "1",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "iOS (Extension)/Info.plist",
@@ -368,6 +333,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
+        "DEVELOPMENT_TEAM": "67F2439F4X",
         "CURRENT_PROJECT_VERSION": "1",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
