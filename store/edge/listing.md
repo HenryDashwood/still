@@ -1,0 +1,50 @@
+# Still
+
+## Store description
+
+Keep up with people you follow without getting pulled into an endless video feed.
+
+Still lets you choose how Instagram and X work in Microsoft Edge. By default, it blocks the scrolling video viewers on both sites while keeping videos in regular posts available.
+
+Open Still in the Microsoft Edge toolbar to change either site independently.
+
+• Instagram — Block the Reels viewer, hide inline videos too, or turn video blocking off.
+• Following only — Hide suggested posts, suggested accounts and labelled sponsored posts on Instagram Home. This optional switch works independently of Reels blocking.
+• X — Block the scrolling video viewer or hide inline videos too.
+
+Following only uses English labels on Instagram. Some recommendations may slip through when labels are missing or the site changes.
+
+Your settings stay in this browser. Still runs locally without analytics or a separate account. It works on the websites in Microsoft Edge. It does not change the native Instagram or X apps.
+
+## Partner Center
+
+- Package — `dist/Still.zip` from `bun run build:edge`
+- Logo — `store/edge/logo.png` rendered from `extension/icons/still.svg`
+- Screenshots — `store/edge/instagram.png` and `store/edge/x.png` (1280 × 800)
+- Small promotional tile — `store/edge/tile.png` (440 × 280)
+
+- Language — English (US)
+- Category — Productivity
+- Homepage — https://github.com/HenryDashwood/still
+- Support — https://github.com/HenryDashwood/still/issues
+- Privacy policy — https://github.com/HenryDashwood/still/blob/master/PRIVACY.md
+
+## Single purpose
+
+Give users control over distracting content in their Instagram and X feeds by filtering scrolling video viewers, inline videos and Instagram recommendations.
+
+## Storage permission
+
+Save the two site-specific video blocking choices and the Instagram Following only preference locally, and apply changes to open tabs.
+
+## Site access
+
+Still needs to read and modify pages on Instagram and X to recognise video viewers, hide selected posts, pause hidden videos and stop scrolling to the next clip. Its content scripts run only on the listed Instagram and X hosts.
+
+## Data and remote code
+
+All filtering is local. Still transmits no user data off the device. All executable code is bundled with the extension.
+
+## Reviewer instructions
+
+Still requires no account of its own. For full feed testing use signed-in Instagram and X web sessions. With default settings, visit https://www.instagram.com/reels/ and https://x.com/i/videos and confirm that Still returns you to the respective home feeds. Open the toolbar popup and select Instagram. Enable Following only on English Instagram Home with suggestions present. Check that suggested posts disappear and that turning the switch off restores them. Choose the strict video option for each site to hide inline videos. Turn video blocking off to restore the normal viewers. Reopen the popup to check that settings persist.

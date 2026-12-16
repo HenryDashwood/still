@@ -1,6 +1,6 @@
 # Still
 
-Still blocks scrolling video viewers on X and Instagram in Chrome, Firefox and Safari. Each browser keeps its own settings. Viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables video blocking for that site. Native social apps are unaffected.
+Still blocks scrolling video viewers on X and Instagram in Chrome, Edge, Firefox and Safari. Each browser keeps its own settings. Viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables video blocking for that site. Native social apps are unaffected.
 
 **Instagram → Following only** is a separate switch, off by default. On Home it hides suggested accounts, posts with a Follow or Sponsored label and recommendations after the caught-up message. It uses English page labels locally. Unlabelled recommendations and other languages can slip through. It does not download your following list.
 
@@ -13,6 +13,12 @@ Edit the manifest, styles, popup and content scripts in `extension/`. Xcode refe
 ## Chrome
 
 Load `extension/` unpacked in chrome://extensions. Existing local profiles that loaded the project root have compatibility links. Use the subfolder on a fresh checkout. Reload the extension and refresh open tabs after content script changes. Run `bun run build:chrome` to create `dist/Still.zip`.
+
+## Microsoft Edge
+
+Run `bun run build:edge` to create `dist/Still.zip`. Edge and Chrome use the same Chromium package. For local testing, open `edge://extensions`, enable Developer mode and select **Load unpacked**. Choose `extension/` and refresh any open Instagram and X tabs.
+
+See [Edge listing materials](store/edge/listing.md) for the Partner Center submission.
 
 ## Firefox
 

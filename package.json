@@ -5,6 +5,7 @@
     "lint": "./node_modules/.bin/bun lint --no-script --max-warnings=0",
     "fmt": "./node_modules/.bin/bun fmt --no-script",
     "build:chrome": "bun scripts/package-extension.js chrome",
+    "build:edge": "bun scripts/package-extension.js chrome",
     "build:firefox": "bun scripts/package-extension.js firefox",
     "build:firefox:desktop": "bun scripts/package-extension.js firefox-desktop",
     "build:safari": "sh scripts/build-safari.sh"
