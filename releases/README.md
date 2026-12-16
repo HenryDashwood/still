@@ -10,7 +10,9 @@ gh workflow run release.yml --ref master -f target=all
 gh run list --workflow release.yml
 ```
 
-Targets are `package` (default), `all`, `chrome`, `edge`, `firefox`, `ios` and `osx`. Submissions request standard publication after approval. Verify status in each store. An accepted submission can still be rejected. If a job times out, check for a successful upload before retrying. For an already processed Apple build, supply its number with the same version on master, e.g. `-f target=ios -f existing_build=301`. If Mozilla creates a version but updating notes fails, edit that version's release notes in Developer Hub.
+Run `gh workflow run release.yml --ref master -f target=check` to read Chrome status and the authenticated Mozilla profile, and check that both Edge secrets are present. Edge only provides read endpoints for existing operation IDs. This check skips Apple and sends no uploads.
+
+Targets are `package` (default), `check`, `all`, `chrome`, `edge`, `firefox`, `ios` and `osx`. Submissions request standard publication after approval. Verify status in each store. An accepted submission can still be rejected. If a job times out, check for a successful upload before retrying. For an already processed Apple build, supply its number with the same version on master, e.g. `-f target=ios -f existing_build=301`. If Mozilla creates a version but updating notes fails, edit that version's release notes in Developer Hub.
 
 ## One-time setup
 
@@ -18,7 +20,7 @@ In [GitHub environments](https://github.com/HenryDashwood/still/settings/environ
 
 | Environment | Secrets | Configuration and delivery |
 | --- | --- | --- |
-| chrome | `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`, `CHROME_REFRESH_TOKEN` | Set environment variable `CHROME_EXTENSION_ID` to the store item ID. [Enable Web Store API v2 and authorise the publisher](https://developer.chrome.com/docs/webstore/using-api) with the chromewebstore scope. Chrome gets the ZIP. Share the notes separately using the versioned release file. |
+| chrome | None | Set `CHROME_EXTENSION_ID`, `CHROME_WIF_PROVIDER` and `CHROME_SERVICE_ACCOUNT` as environment variables. [Link the Google service account](https://developer.chrome.com/docs/webstore/service-accounts) to the publisher. GitHub exchanges its identity for a short-lived token via [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines). The provider trusts only this repository's release workflow on master, manually dispatched in the chrome environment. Update the trust policy if renaming the repository, workflow, environment or branch. Chrome gets the ZIP. Share the notes separately using the release file. |
 | edge | `EDGE_CLIENT_ID`, `EDGE_API_KEY` | Get the [Partner Center Publish API credentials](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/api/using-addons-api) for v1.1. Record the key expiry. The notes go to certification reviewers. |
 | firefox | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` | Use [Mozilla API credentials](https://addons.mozilla.org/en-US/developers/addon/api/key/). The [listed desktop version](https://mozilla.github.io/addons-server/topics/api/addons.html) includes source and receives public notes in the listing's default locale. |
 | apple | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8` | Use a team App Store Connect API key with signing, cloud-managed distribution and submission access. Store the raw multiline P8. Set environment variable `APPLE_NO_NONEXEMPT_ENCRYPTION=true` only after confirming that declaration. Both platforms get the same What's New text and automatic release. |

@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Choose a destination to submit for review
+        description: Package, check credentials, or submit to a store
         type: choice
         default: package
-        options: [package, all, chrome, edge, firefox, ios, osx]
+        options: [package, check, all, chrome, edge, firefox, ios, osx]
       existing_build:
         description: Optional processed Apple build number for a single-platform retry
         required: false
@@ -48,6 +48,10 @@ jobs:
           for group in browsers apple; do
             targets='["chrome","edge","firefox"]'
             if [[ "$group" == apple ]]; then targets='["ios","osx"]'; fi
+            if [[ "$TARGET" == check && "$group" == browsers ]]; then
+              echo "browsers=$targets" >> "$GITHUB_OUTPUT"
+              continue
+            fi
             echo "$group=$(jq -c --arg t "$TARGET" 'map(select($t=="all" or .==$t))' <<< "$targets")" >> "$GITHUB_OUTPUT"
           done
       - uses: oven-sh/setup-bun@v2
@@ -66,6 +70,11 @@ jobs:
             dist/notes.txt
 
   browsers:
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_TARGET: ${{ inputs.target }}
     needs: package
     if: needs.package.outputs.browsers != '[]'
     strategy:
@@ -85,11 +94,18 @@ jobs:
           name: still
           path: dist
       - if: matrix.store == 'chrome'
+        id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.CHROME_WIF_PROVIDER }}
+          service_account: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+      - if: matrix.store == 'chrome'
         env:
           CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
-          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
-          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
-          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          CHROME_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
         run: bun scripts/release.js chrome
       - if: matrix.store == 'edge'
         env:

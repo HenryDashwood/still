@@ -47,27 +47,21 @@ async function poll(check) {
 }
 
 const json = { "Content-Type": "application/json" };
-export async function chrome() {
+export async function chrome(checkOnly = false) {
   const id = required("CHROME_EXTENSION_ID");
   if (!/^[a-p]{32}$/.test(id)) throw new Error("Invalid Chrome extension ID");
-  const token = await (
-    await request(
-      "https://oauth2.googleapis.com/token",
-      {},
-      new URLSearchParams({
-        client_id: required("CHROME_CLIENT_ID"),
-        client_secret: required("CHROME_CLIENT_SECRET"),
-        refresh_token: required("CHROME_REFRESH_TOKEN"),
-        grant_type: "refresh_token",
-      }),
-    )
-  ).json();
-  if (!token.access_token) throw new Error("Chrome OAuth failed");
-  const auth = { Authorization: "Bearer " + token.access_token };
+  const auth = { Authorization: "Bearer " + required("CHROME_ACCESS_TOKEN") };
   const base = "https://chromewebstore.googleapis.com/";
   const item = "v2/publishers/b8499078-cbd9-48a9-9e67-aee7fc0ab2cf/items/" + id;
   const status = async () => (await request(base + item + ":fetchStatus", auth)).json();
   const current = await status();
+  if (checkOnly) {
+    console.log(
+      "Chrome status read succeeded",
+      current.submittedItemRevisionStatus?.state ?? current.publishedItemRevisionStatus?.state,
+    );
+    return;
+  }
   if (["PENDING_REVIEW", "STAGED"].includes(current.submittedItemRevisionStatus?.state))
     throw new Error("Chrome already has a pending submission");
   const upload = await (
@@ -93,11 +87,15 @@ export async function chrome() {
   console.log("Chrome:", published.state);
 }
 
-export async function edge() {
+export async function edge(checkOnly = false) {
   const auth = {
     Authorization: "ApiKey " + required("EDGE_API_KEY"),
     "X-ClientID": required("EDGE_CLIENT_ID"),
   };
+  if (checkOnly) {
+    console.log("Edge credentials present. Live verification requires an operation ID.");
+    return;
+  }
   const url =
     "https://api.addons.microsoftedge.microsoft.com/v1/products/d84cd8b4-ed2c-4645-8581-67f96727a630/submissions";
   async function operation(path, headers, body) {
@@ -122,7 +120,7 @@ export async function edge() {
   console.log("Edge submission accepted");
 }
 
-export async function firefox() {
+export async function firefox(checkOnly = false) {
   const base = "https://addons.mozilla.org/api/v5/addons/";
   const addon = base + "addon/still-feed-control/";
   function auth() {
@@ -139,6 +137,14 @@ export async function firefox() {
         "." +
         createHmac("sha256", required("AMO_JWT_SECRET")).update(data).digest("base64url"),
     };
+  }
+  if (checkOnly) {
+    const profile = await (
+      await request("https://addons.mozilla.org/api/v5/accounts/profile/", auth())
+    ).json();
+    if (String(profile.id) !== "20417454") throw new Error("Unexpected Mozilla account");
+    console.log("Firefox publisher profile read succeeded");
+    return;
   }
   const info = await (await request(addon, auth())).json();
   if (info.guid !== "still@henrydashwood.com" || !info.default_locale)
@@ -181,5 +187,11 @@ if (import.meta.main) {
   const actions = new Map(Object.entries({ prepare, chrome, edge, firefox }));
   const run = actions.get(process.argv[2]);
   if (!run) throw new Error("Expected prepare, chrome, edge or firefox");
-  await run();
+  if (run === prepare) await prepare();
+  else {
+    const target = process.env.RELEASE_TARGET;
+    if (!["check", "all", process.argv[2]].includes(target))
+      throw new Error("Missing or mismatched release target");
+    await run(target === "check");
+  }
 }

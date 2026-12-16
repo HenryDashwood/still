@@ -23,34 +23,20 @@ async function simulate(keys, responses, run) {
       else process.env[k] = previous[k];
   }
 }
-const chromeKeys = [
-  "CHROME_CLIENT_ID",
-  "CHROME_CLIENT_SECRET",
-  "CHROME_REFRESH_TOKEN",
-  "CHROME_EXTENSION_ID",
-];
+const chromeKeys = ["CHROME_ACCESS_TOKEN", "CHROME_EXTENSION_ID"];
 test("Chrome leaves an in-flight review alone", async () => {
   await expect(
-    simulate(
-      chromeKeys,
-      [{ access_token: "test" }, { submittedItemRevisionStatus: { state: "PENDING_REVIEW" } }],
-      chrome,
-    ),
+    simulate(chromeKeys, [{ submittedItemRevisionStatus: { state: "PENDING_REVIEW" } }], chrome),
   ).rejects.toThrow("pending submission");
 });
 test("Chrome publishes only after successful upload", async () => {
   const calls = await simulate(
     chromeKeys,
-    [
-      { access_token: "test" },
-      {},
-      { uploadState: "SUCCEEDED", crxVersion: manifest.version },
-      { state: "PENDING_REVIEW" },
-    ],
+    [{}, { uploadState: "SUCCEEDED", crxVersion: manifest.version }, { state: "PENDING_REVIEW" }],
     chrome,
   );
-  expect(calls[2].url).toEndWith(":upload");
-  expect(calls[3].url).toEndWith(":publish");
+  expect(calls[1].url).toEndWith(":upload");
+  expect(calls[2].url).toEndWith(":publish");
 });
 const operation = () =>
   new Response(null, { status: 202, headers: { location: "/operations/123" } });
@@ -88,4 +74,19 @@ test("Mozilla uploads source and patches notes separately", async () => {
   expect(calls[3].body.has("source")).toBe(true);
   expect(calls[4].method).toBe("PATCH");
   expect(JSON.parse(calls[4].body).release_notes["en-GB"]).toBeTruthy();
+});
+
+test("credential checks never upload, publish or update a store", async () => {
+  const calls = [
+    ...(await simulate(
+      chromeKeys,
+      [{ submittedItemRevisionStatus: { state: "PENDING_REVIEW" } }],
+      () => chrome(true),
+    )),
+    ...(await simulate(edgeKeys, [], () => edge(true))),
+    ...(await simulate(["AMO_JWT_ISSUER", "AMO_JWT_SECRET"], [{ id: 20417454 }], () =>
+      firefox(true),
+    )),
+  ];
+  expect(calls.map((c) => c.method)).toEqual(["GET", "GET"]);
 });
