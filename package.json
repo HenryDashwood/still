@@ -1,0 +1,13 @@
+{
+  "name": "still",
+  "private": true,
+  "scripts": {
+    "lint": "./node_modules/.bin/bun lint --no-script --max-warnings=0",
+    "fmt": "./node_modules/.bin/bun fmt --no-script",
+    "build:chrome": "mkdir -p dist && cd extension && zip -q -FS ../dist/Still.zip manifest.json *.js *.css *.html icons/*.png icons/*.svg",
+    "build:safari": "sh scripts/build-safari.sh"
+  },
+  "devDependencies": {
+    "bun": "1.4.5-canary.20261215.1"
+  }
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="utf-8" />
+    <title>Still</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Video blocking</h1>
+      <button type="button" aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m3.5 3.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+      </button>
+    </header>
+    <details name="sites" id="instagram">
+      <summary>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <linearGradient id="ig" x1="0" y1="1" x2=".8" y2="0">
+              <stop stop-color="#ffd552" />
+              <stop offset=".45" stop-color="#ff364f" />
+              <stop offset="1" stop-color="#9939df" />
+            </linearGradient>
+          </defs>
+          <rect width="24" height="24" rx="6" fill="url(#ig)" />
+          <g fill="none" stroke="white" stroke-width="1.8">
+            <rect x="4" y="4" width="16" height="16" rx="5" />
+            <circle cx="12" cy="12" r="3.8" />
+          </g>
+          <circle cx="17" cy="7" r="1.1" fill="white" />
+        </svg>
+        Instagram
+        <span></span>
+      </summary>
+      <div>
+        <button type="button" data-mode="off" aria-pressed="false" disabled>Off</button>
+        <button type="button" data-mode="viewer" aria-pressed="false" disabled>
+          Reels viewer only
+        </button>
+        <button type="button" data-mode="strict" aria-pressed="false" disabled>
+          Reels and inline videos
+        </button>
+      </div>
+    </details>
+    <details name="sites" id="x">
+      <summary>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="24" height="24" rx="5" fill="black" />
+          <path
+            transform="translate(2 2) scale(.83)"
+            fill="white"
+            fill-rule="evenodd"
+            d="M1 2h6.8l5.5 7.4L19.7 2h2.6l-7.8 9L23 22h-6.8l-6-8-7 8H.7L9 12.4Zm3.6 1.8L17.1 20.2h2.3L6.9 3.8Z"
+          />
+        </svg>
+        X
+        <span></span>
+      </summary>
+      <div>
+        <button type="button" data-mode="off" aria-pressed="false" disabled>Off</button>
+        <button type="button" data-mode="viewer" aria-pressed="false" disabled>
+          Video viewer only
+        </button>
+        <button type="button" data-mode="strict" aria-pressed="false" disabled>
+          Viewer and inline videos
+        </button>
+      </div>
+    </details>
+    <p role="alert"></p>
+  </body>
+</html>

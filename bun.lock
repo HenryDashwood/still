@@ -1,0 +1,39 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "still",
+      "devDependencies": {
+        "bun": "1.4.5-canary.20261215.1",
+      },
+    },
+  },
+  "packages": {
+    "@oven/bun-darwin-aarch64": ["@oven/bun-darwin-aarch64@1.4.5-canary.20261215.1", "", { "os": "darwin", "cpu": "arm64" }, "sha512-bSEP5pGaW3vZMu346fMK+y0VHc5wylk//hLBp8R1VX3hcEayzWOnIMHBu/jHMY/6w+parrlDC1RHLXqT1yf+UQ=="],
+
+    "@oven/bun-darwin-x64": ["@oven/bun-darwin-x64@1.4.5-canary.20261215.1", "", { "os": "darwin", "cpu": "x64" }, "sha512-JRvPGsjaglmH1pDfIhvvJR06R685Yk9h/0Ky1eO5TsuH1NNrl9lbi4P3OJ44KolK7+6OhE8/Y4eJut9Itl46BQ=="],
+
+    "@oven/bun-freebsd-aarch64": ["@oven/bun-freebsd-aarch64@1.4.5-canary.20261215.1", "", { "os": "freebsd", "cpu": "arm64" }, "sha512-nSjxbip5MNxitDj4KG8EX3UuYSpPYn0uJz5Dzc0mfwpny5jk6osUrZUKybLm5NMU/SJ8DuQcZe+baQ8zpLk6ZA=="],
+
+    "@oven/bun-freebsd-x64": ["@oven/bun-freebsd-x64@1.4.5-canary.20261215.1", "", { "os": "freebsd", "cpu": "x64" }, "sha512-2maDScOzEMet6F7J4QkY/rrBW8SWwO2FyX+2QuO1QgTb+wTrVo3nn8yw332a1P9K62IcnHZWibqfKqSemipsBw=="],
+
+    "@oven/bun-linux-aarch64": ["@oven/bun-linux-aarch64@1.4.5-canary.20261215.1", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-RxdqGfAaWHqT0pS5eyEUSieHEHu4Rx0LEwL9IiQwykysdYFC4pB0Pnkrvdq0+C39qwb2SkACNpN2IJxEhPtoxQ=="],
+
+    "@oven/bun-linux-aarch64-android": ["@oven/bun-linux-aarch64-android@1.4.5-canary.20261215.1", "", { "os": "android", "cpu": "arm64" }, "sha512-hQ/vIBKoUA8cOpvePiTszg9sqIMfJtUW8zwMSWUQKDos3Xg3it/eVwfsEWYGD2MG5n2XDQqnT1ERYul9rdB9ng=="],
+
+    "@oven/bun-linux-aarch64-musl": ["@oven/bun-linux-aarch64-musl@1.4.5-canary.20261215.1", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-bKQrNhkEirPIKWbF6t7qeQUH+Wurms49tfCp4qGZE/+GbAK6/rgys5nCLZbuOM/UAlaQ1luQ/QNa+quDrVEtKQ=="],
+
+    "@oven/bun-linux-x64": ["@oven/bun-linux-x64@1.4.5-canary.20261215.1", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-x6bOszFoDNLRR4pzTTLWOIVwZdjKsrWbgT9Be0ZDY6IEktDAmykkowAWojVMc5kbFHEqvEJLhWfsgcqnPe1+nQ=="],
+
+    "@oven/bun-linux-x64-android": ["@oven/bun-linux-x64-android@1.4.5-canary.20261215.1", "", { "os": "android", "cpu": "x64" }, "sha512-Emfc+njcYhzmTmABbTrxdYQJgpuWhD5UhKHeOCGG2MpMn6NNqIBB7NOsTAUIb9SwKVt41VjLBMxMzo8ZQf9v4A=="],
+
+    "@oven/bun-linux-x64-musl": ["@oven/bun-linux-x64-musl@1.4.5-canary.20261215.1", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-L3WoAS4yURvRUODFOv1e/D642OcaSQmQhlOoxUIKOJOPGXt6upMXldd9hBzObMLcRsnwLZGvFdaLhQPIk8GqFw=="],
+
+    "@oven/bun-windows-aarch64": ["@oven/bun-windows-aarch64@1.4.5-canary.20261215.1", "", { "os": "win32", "cpu": "arm64" }, "sha512-F5ICRoZ55eazAEilos1OFVy1GAm/vrmC5RF0WapxentXwaM1ARTz/9GTo4A0DFdnjpnP5BOEjYXXGo1H+mOl+Q=="],
+
+    "@oven/bun-windows-x64": ["@oven/bun-windows-x64@1.4.5-canary.20261215.1", "", { "os": "win32", "cpu": "x64" }, "sha512-jlaUoPkCPL/XuSXCfv5iYhxpNgGJMWoURA5ed5Fm5zQ1GbDgyN3KaiN8ZwlLJCOK9S56mC/lS0adpGaACq9hqg=="],
+
+    "bun": ["bun@1.4.5-canary.20261215.1", "", { "optionalDependencies": { "@oven/bun-darwin-aarch64": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-darwin-x64": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-freebsd-aarch64": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-freebsd-x64": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-linux-aarch64": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-linux-aarch64-android": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-linux-aarch64-musl": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-linux-x64": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-linux-x64-android": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-linux-x64-musl": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-windows-aarch64": "1.4.5-canary.20261215.1+835db4a", "@oven/bun-windows-x64": "1.4.5-canary.20261215.1+835db4a" }, "os": [ "!aix", "!sunos", "!openbsd", ], "cpu": [ "x64", "arm64", ], "hasInstallScript": true, "bin": { "bun": "bin/bun.exe", "bunx": "bin/bunx.exe" } }, "sha512-4msoMPMjaTXfVkQb59hOs9/bLajRTxLo25nlG1uwBB5NX+GIxzvH3lJO+RbCKQtzHBT+vCcuOpAwlqMlOayNkg=="],
+  }
+}

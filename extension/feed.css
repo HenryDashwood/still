@@ -1,0 +1,24 @@
+html[data-still^="ig-"] :is(a[href="/reels/"], a[href="/reels"], a[href="/reel/"]),
+html[data-still^="x-"] :is(a[href="/i/videos"], a[href="/i/video"], a[href="/i/immersive"]) {
+  display: none !important;
+}
+
+/* Match Reel players, excluding profile tabs and ordinary text links. */
+html[data-still="ig-strict"] article:has(a:is([href^="/reels/"], [href^="/reel/"]) video),
+html[data-still="ig-strict"] a:is([href^="/reels/"], [href^="/reel/"]):has(img, video) {
+  display: none !important;
+}
+
+html[data-still="x-strict"]
+  article
+  [data-testid="tweetPhoto"]:has([data-testid="videoPlayer"], video),
+html[data-still="x-strict"]
+  article
+  :is([data-testid="videoPlayer"], [data-testid="videoComponent"]) {
+  display: none !important;
+}
+
+html[data-still$="-strict"] :is(article, main) video,
+html[data-still="leaving"] body {
+  display: none !important;
+}

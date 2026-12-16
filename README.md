@@ -1,0 +1,29 @@
+# Still
+
+Still blocks scrolling video viewers on X and Instagram in Chrome and Safari. Each browser keeps its own settings. Viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables the rules for that site. Native social apps are unaffected.
+
+## Develop
+
+Run `bun install --frozen-lockfile`, then `bun test`, `bun lint` and `bun fmt --check`. Run `bun fmt` to rewrite files. The project pins Bun canary for formatting and linting.
+
+Edit the manifest, styles, popup and content scripts in `extension/`. Xcode references those files directly. Add new files to both extension targets and the Chrome package. The Swift code only hosts the extension and displays setup instructions. No server or native messaging is required.
+
+## Chrome
+
+Load `extension/` unpacked in chrome://extensions. Existing local profiles that loaded the project root have compatibility links. Use the subfolder on a fresh checkout. Reload the extension and refresh open tabs after content script changes. Run `bun run build:chrome` to create `dist/Still.zip`.
+
+## Safari
+
+Open `apple/Still.xcodeproj` in Xcode. Run Still (macOS) or Still (iOS). The command `bun run build:safari` builds both debug apps with XcodeBuildMCP and Xcode 27.3. It defaults to an iPhone 18 Pro simulator. Set SIMULATOR_NAME to choose another installed simulator.
+
+- Mac builds go to `dist/mac/Build/Products/Debug/Still.app`. The script uses ad hoc signing. Use an Apple development signing identity in Xcode for normal Safari testing. Enable Still in Safari Settings under Extensions.
+- The simulator app is in `dist/ios/Build/Products/Debug-iphonesimulator/Still.app`. Run the iOS scheme, then enable Still in Settings → Apps → Safari → Extensions.
+- On a physical device, choose your Apple development team for both the app and its extension. Use an available bundle identifier and keep the extension ID in ViewController.swift aligned with the target. Select the device and run. Simulator builds cannot be installed on a physical phone.
+- Grant access to x.com and instagram.com. Rebuild and refresh the sites after changing shared files.
+
+## Smoke test
+
+1. With viewer-only mode, open Instagram Reels directly and from Home. Expect Home and visible inline video.
+2. Open an X post with a /video/1 suffix. Expect the original post and inline playback.
+3. Switch each site independently to strict mode. Check newly loaded videos, photo posts, messages and back navigation.
+4. Choose Off and confirm the viewer opens normally. Reopen the popup and check that choices persist.

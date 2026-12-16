@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+dist/
+xcuserdata/
+DerivedData/
+# Compatibility links for Chrome profiles loaded before the move.
+/manifest.json
+/content.js
+/rules.js
+/feed.css
+/popup.*
+/icons

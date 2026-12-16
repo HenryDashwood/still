@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <title>Still</title>
+  <g fill="#16866c">
+    <path d="M12 4h16v36H12zM36 4h16v36H36z"/>
+    <path d="M4 48Q18 42 32 48T60 48V58Q46 64 32 58T4 58Z"/>
+  </g>
+</svg>
