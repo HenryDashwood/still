@@ -1,0 +1,19 @@
+# Still privacy policy
+
+Still filters video feeds and recommendations on Instagram and X. All filtering happens in your browser. Still does not send personal information, browsing activity or page content to the developer or any third party.
+
+## Website access
+
+Still runs on instagram.com, x.com and the supported www and mobile versions of those sites. It uses the current page path, page elements, playback events and scrolling gestures to apply your settings. For example, Following only checks labels such as “Follow” and “Suggested posts” on Instagram Home. Still does not download your following list or keep a history of the posts you view.
+
+## Settings
+
+Still saves your video blocking choices and the Following only switch in local extension storage. You can change them from the toolbar. Removing the extension deletes these local preferences.
+
+## Data sharing
+
+Still has no accounts, analytics, advertising or tracking services. It does not sell or share your data. Instagram and X continue to process your activity under their own privacy policies.
+
+## Questions
+
+Contact the developer through [Still’s issue tracker](https://github.com/HenryDashwood/still/issues). Issues are public. Please leave out personal information, private posts and account details.
