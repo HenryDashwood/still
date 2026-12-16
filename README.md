@@ -1,6 +1,8 @@
 # Still
 
-Still blocks scrolling video viewers on X and Instagram in Chrome and Safari. Each browser keeps its own settings. Viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables the rules for that site. Native social apps are unaffected.
+Still blocks scrolling video viewers on X and Instagram in Chrome and Safari. Each browser keeps its own settings. Viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables video blocking for that site. Native social apps are unaffected.
+
+**Instagram → Following only** is a separate switch, off by default. On Home it hides suggested accounts, posts with a Follow or Sponsored label and recommendations after the caught-up message. It uses English page labels locally. Unlabelled recommendations and other languages can slip through. It does not download your following list.
 
 ## Develop
 

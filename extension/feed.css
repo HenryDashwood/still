@@ -22,3 +22,16 @@ html[data-still$="-strict"] :is(article, main) video,
 html[data-still="leaving"] body {
   display: none !important;
 }
+
+/* The carousel itself can be a nested scroll container. Apply the gesture
+   policy down to the hit target, only while the mobile viewer is open. */
+html[data-still="x-single"],
+html[data-still="x-single"] body,
+html[data-still="x-single"] body * {
+  touch-action: pan-x pinch-zoom !important;
+  overscroll-behavior-y: none !important;
+}
+
+[data-still-suggestion] {
+  display: none !important;
+}

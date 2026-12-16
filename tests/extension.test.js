@@ -75,3 +75,65 @@ for (const [api, site, hostname, feed, exception, viewer] of [
     expect(redirects).toHaveLength(1);
   });
 }
+
+test("X mobile mediaViewer locks only the selected clip", async () => {
+  const path = "/person/status/123/mediaViewer";
+  const rules = runInNewContext(read("rules.js") + "\nstillRules");
+  expect(rules("x", "viewer", path)).toEqual({ style: "x-single" });
+  expect(rules("x", "strict", path)).toEqual({ redirect: "/person/status/123" });
+  expect(rules("x", "off", path)).toEqual({});
+  expect(rules("x", "viewer", "/person/status/123/photo/1")).toEqual({ style: "x-viewer" });
+  const listeners = {};
+  const on = (name, callback) => {
+    listeners[name] = callback;
+  };
+  const location = { hostname: "x.com", pathname: "/home" };
+  const root = {
+    dataset: {},
+    removeAttribute: () => {
+      delete root.dataset.still;
+    },
+  };
+  runInNewContext(scripts, {
+    location,
+    window: {
+      addEventListener: on,
+      navigation: { addEventListener: on },
+      setInterval: (cb) => on("timer", cb),
+    },
+    document: { documentElement: root, addEventListener: on, querySelectorAll: () => [] },
+    browser: {
+      storage: {
+        local: { get: async (d) => d },
+        onChanged: { addListener: (cb) => on("change", cb) },
+      },
+    },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  function swipe(x, y) {
+    let blocked = false;
+    listeners.touchstart({ touches: [{ clientX: 0, clientY: 0 }] });
+    listeners.touchmove({
+      touches: [{ clientX: x, clientY: y }],
+      cancelable: true,
+      preventDefault() {
+        blocked = true;
+      },
+      stopImmediatePropagation() {},
+    });
+    return blocked;
+  }
+  expect(swipe(0, 100)).toBe(false);
+  location.pathname = path;
+  listeners.timer();
+  expect(swipe(0, 100)).toBe(true);
+  expect(swipe(0, -100)).toBe(true);
+  expect(swipe(100, 5)).toBe(false);
+  location.pathname = "/person/status/123";
+  listeners.currententrychange();
+  expect(swipe(0, 100)).toBe(false);
+  location.pathname = path;
+  listeners.currententrychange();
+  listeners.change({ x: { newValue: "off" } }, "local");
+  expect(swipe(0, 100)).toBe(false);
+});

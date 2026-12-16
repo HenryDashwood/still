@@ -16,7 +16,22 @@ document.addEventListener("keydown", (event) => {
 
 async function init() {
   const storage = (globalThis.browser ?? globalThis.chrome).storage.local;
-  const saved = await storage.get({ instagram: "viewer", x: "viewer" });
+  const saved = await storage.get({ instagram: "viewer", x: "viewer", followingOnly: false });
+  const following = document.querySelector("#following");
+  following.checked = saved.followingOnly;
+  following.disabled = false;
+  following.onchange = async () => {
+    following.disabled = true;
+    alertBox.textContent = "";
+    try {
+      await storage.set({ followingOnly: following.checked });
+    } catch {
+      following.checked = !following.checked;
+      alertBox.textContent = "Couldn’t save this change. Try again.";
+    } finally {
+      following.disabled = false;
+    }
+  };
   for (const group of document.querySelectorAll("details")) {
     const buttons = [...group.querySelectorAll("button")];
     function render(mode) {

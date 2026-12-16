@@ -9,7 +9,7 @@
   </head>
   <body>
     <header>
-      <h1>Video blocking</h1>
+      <h1>Feed settings</h1>
       <button type="button" aria-label="Close">
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="m3.5 3.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.5" />
@@ -37,7 +37,9 @@
         <span></span>
       </summary>
       <div>
-        <button type="button" data-mode="off" aria-pressed="false" disabled>Off</button>
+        <button type="button" data-mode="off" aria-pressed="false" disabled>
+          Video blocking off
+        </button>
         <button type="button" data-mode="viewer" aria-pressed="false" disabled>
           Reels viewer only
         </button>
@@ -45,6 +47,7 @@
           Reels and inline videos
         </button>
       </div>
+      <label>Following only<input id="following" type="checkbox" role="switch" disabled /></label>
     </details>
     <details name="sites" id="x">
       <summary>

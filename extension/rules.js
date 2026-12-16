@@ -11,6 +11,10 @@ function stillRules(site, mode, path) {
     return { style: "ig-" + feed };
   }
   if (/^\/(messages|i\/chat|compose|settings)(\/|$)/i.test(path)) return {};
+  // Mobile X uses a separate viewer with a vertical carousel. Keep the
+  // selected clip in viewer mode, but never open the carousel in strict mode.
+  const media = path.match(/^(\/\w+\/status\/\d+)\/mediaViewer\/?$/i);
+  if (media) return inline ? { redirect: media[1] } : { style: "x-single" };
   const video = path.match(/^(\/(?:[\w]+|i\/web)\/status\/\d+)\/video(?:\/|$)/i);
   if (video) return { redirect: video[1] };
   if (/^\/i\/(?:videos?|immersive|video_feed|immersive_video)(\/|$)/i.test(path))
