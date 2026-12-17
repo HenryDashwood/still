@@ -139,6 +139,56 @@ test("X mobile mediaViewer locks only the selected clip", async () => {
   expect(swipe(0, 100)).toBe(false);
 });
 
+for (const api of ["browser", "chrome"]) {
+  test(
+    api + " X fullscreen prevents automatic advance, including before Safari route sync",
+    async () => {
+      const window = new Window({ url: "https://x.com/home" });
+      const { document, HTMLVideoElement } = window;
+      let change;
+      const location = { hostname: "x.com", pathname: "/home" };
+      try {
+        runInNewContext(scripts, {
+          document,
+          window,
+          HTMLVideoElement,
+          location,
+          [api]: {
+            storage: {
+              local: { get: async (defaults) => defaults },
+              onChanged: { addListener: (cb) => (change = cb) },
+            },
+          },
+        });
+        await Bun.sleep(0);
+        const video = document.body.appendChild(document.createElement("video"));
+        const seen = [];
+        for (const type of ["timeupdate", "pause", "ended", "play"])
+          video.addEventListener(type, () => seen.push(type));
+        const fire = (type) => video.dispatchEvent(new window.Event(type));
+        location.pathname = "/person/status/123/mediaViewer";
+        Object.defineProperty(video, "ended", { value: false, writable: true });
+        fire("timeupdate");
+        video.ended = true;
+        fire("timeupdate");
+        fire("pause");
+        fire("ended");
+        video.ended = false;
+        fire("play");
+        expect(seen).toEqual(["timeupdate", "pause", "play"]);
+        location.pathname = "/home";
+        fire("ended");
+        location.pathname = "/person/status/123/mediaViewer";
+        change({ x: { newValue: "off" } }, "local");
+        fire("ended");
+        expect(seen).toEqual(["timeupdate", "pause", "play", "ended", "ended"]);
+      } finally {
+        await window.happyDOM.close();
+      }
+    },
+  );
+}
+
 test("YouTube sends Shorts to Home and preserves regular pages", () => {
   const rules = runInNewContext(read("rules.js") + "\nstillRules");
   for (const path of ["/shorts", "/shorts/", "/shorts/abc-d_12345/"]) {

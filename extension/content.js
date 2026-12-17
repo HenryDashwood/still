@@ -119,6 +119,18 @@
     // X handles some gestures itself. Block vertical movement before its
     // handlers see it, while preserving taps, seeking and pinch zoom.
     const single = () => document.documentElement.dataset.still === "x-single";
+    // X can advance without a gesture. Capture completion before the player
+    // sees it, including WebKit's final timeupdate. Let pause update the UI.
+    function blockAdvance(event) {
+      const video = event.target;
+      if (!(video instanceof HTMLVideoElement) || (event.type !== "ended" && !video.ended)) return;
+      // Safari may not have reported a same-document route change yet.
+      if (mode === "viewer" && stillRules(site, mode, location.pathname).style === "x-single")
+        event.stopImmediatePropagation();
+    }
+    window.addEventListener("ended", blockAdvance, true);
+    window.addEventListener("timeupdate", blockAdvance, true);
+
     let start;
     window.addEventListener(
       "touchstart",
