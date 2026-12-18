@@ -119,7 +119,18 @@ test("Instagram switch persists separately from video choices", async () => {
     document.querySelector('#facebook [data-mode="strict"]').click();
     await Bun.sleep(0);
     expect(settings.facebook).toBe("strict");
+    const friends = document.querySelector("#facebook input");
+    expect(friends.checked).toBe(false);
+    friends.click();
+    await Bun.sleep(0);
+    expect(settings.facebookFollowingOnly).toBe(true);
+    expect(settings.facebook).toBe("strict");
     expect((await open()).checked).toBe(true);
+    expect(document.querySelector("#facebook input").checked).toBe(true);
+    document.querySelector("#facebook input").click();
+    await Bun.sleep(0);
+    expect(settings.facebookFollowingOnly).toBe(false);
+    expect(settings.followingOnly).toBe(true);
     expect(document.querySelector("#facebook span").textContent.trim()).toBe(
       "Also hide inline videos",
     );

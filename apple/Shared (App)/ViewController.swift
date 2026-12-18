@@ -73,7 +73,7 @@ private struct SetupView: View {
                         Divider()
                         step(2, "Allow website access", "Allow Still on facebook.com, instagram.com, x.com and youtube.com, then reload any open tabs for those sites.")
                         Divider()
-                        step(3, "Choose what to block", "Open Still from Safari’s extensions menu. Keep inline videos, hide them too, or turn on Following only to hide Instagram suggestions.")
+                        step(3, "Choose what to block", "Open Still from Safari’s extensions menu. Choose which videos to block and whether to hide suggestions on Facebook and Instagram.")
                     }
                     .padding(20)
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 20))

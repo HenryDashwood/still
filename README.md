@@ -6,6 +6,8 @@ Still blocks scrolling video viewers on Facebook, X, Instagram and YouTube in Ch
 
 **YouTube → Hide Shorts** hides Shorts shelves, cards and the sidebar shortcut by default. Direct Shorts links go to Home. Regular videos stay available. Choose **Off** to restore YouTube’s usual behavior.
 
+**Facebook → Friends and following only** is off by default and works even with video blocking off. When desktop Home offers Facebook’s Feeds view, Still opens its chronological All tab for friends, followed Pages and joined groups. On mobile it filters Home in place. It looks for English labels such as Follow, Join, Sponsored and People you may know. It keeps unlabelled posts, so some recommendations and ads may remain. To return to regular Home, turn the switch off and select Home.
+
 **Instagram → Following only** is a separate switch, off by default. On Home it hides suggested accounts, posts with a Follow or Sponsored label and recommendations after the caught-up message. It uses English page labels locally. Unlabelled recommendations and other languages can slip through. It does not download your following list.
 
 ## Develop

@@ -4,11 +4,11 @@ Still filters video feeds and recommendations on Facebook, Instagram, X and YouT
 
 ## Website access
 
-Still runs on facebook.com, instagram.com, x.com, youtube.com and the supported www and mobile versions of those sites. It uses the current page path, the presence of a video ID on Facebook Watch, page elements, playback events and scrolling gestures to apply your settings. For example, Following only checks labels such as “Follow” and “Suggested posts” on Instagram Home. Still does not download your following list or keep a history of the posts you view.
+Still runs on facebook.com, instagram.com, x.com, youtube.com and the supported www and mobile versions of those sites. It uses the current page path, the presence of a video ID on Facebook Watch, page elements, playback events and scrolling gestures to apply your settings. Facebook and Instagram filters check page labels such as “Follow” and “Suggested posts”. On desktop Facebook, Still can open Facebook’s own Feeds page. Still does not download your following list or keep a history of the posts you view.
 
 ## Settings
 
-Still saves your video blocking choices and the Following only switch in local extension storage. You can change them from the toolbar. Removing the extension deletes these local preferences.
+Still saves your video blocking choices and your Facebook and Instagram feed preferences in local extension storage. You can change them from the toolbar. Removing the extension deletes these local preferences.
 
 ## Data sharing
 

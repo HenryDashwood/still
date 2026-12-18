@@ -185,3 +185,125 @@ for (const mode of ["viewer", "strict", "off"]) {
     }
   });
 }
+
+for (const host of ["www.facebook.com", "m.facebook.com"]) {
+  test(
+    host + " filters recommendations independently and preserves shares and other routes",
+    async () => {
+      const window = new Window({ url: "https://" + host + "/" });
+      const { document, HTMLVideoElement } = window;
+      const redirects = [];
+      const location = {
+        hostname: host,
+        pathname: "/",
+        search: "",
+        replace: (url) => redirects.push(url),
+      };
+      let change, check;
+      const browser = {
+        storage: {
+          local: {
+            get: async (defaults) => ({ ...defaults, facebook: "off", followingOnly: true }),
+          },
+          onChanged: { addListener: (fn) => (change = fn) },
+        },
+      };
+      const toggle = (value) => change({ facebookFollowingOnly: { newValue: value } }, "local");
+      const hidden = () =>
+        [...document.querySelectorAll("[data-still-suggestion]")].map((el) => el.id);
+      try {
+        window.setInterval = (fn) => (check = fn);
+        document.body.innerHTML = `
+ <div role="feed">
+ <article><header>Friend</header><p>Follow</p>
+ <article><header>Shared Page<button>Follow</button></header></article></article>
+ <article><header>Joined group</header><button>Join</button></article>
+ <article id="suggested"><header><span>Suggested for you</span></header></article>
+ <article id="ad"><header>Shop<a aria-label="Sponsored"></a></header></article>
+ <div id="groups"><h3>Suggested groups</h3></div>
+ <div id="new"><h4>Author<button>Follow</button></h4></div>
+ <article role="dialog"><header><button>Follow</button></header></article>
+ </div>
+ <div data-type="vscroller">
+ <div data-type="container" id="cards"><div data-type="container">
+   <div data-type="text"><span>People you may know</span></div><h3>A</h3><h3>B</h3>
+ </div></div>
+ <div data-type="container" id="page"><div data-type="container">
+   <div data-type="text">Page</div><div role="button" data-type="text"><span>Follow</span></div>
+ </div></div>
+ <div data-type="container" id="group"><div data-type="container">
+   <div data-type="text">Group</div><div role="button"><div data-type="text"><span>Join</span></div></div>
+ </div></div>
+ <div data-type="container"><div data-type="container"><div data-type="text">Friend</div></div>
+   <div data-type="container"><div role="button" data-type="text">Follow</div></div>
+ </div>
+ <div data-type="container" id="people"><h2>People you may know</h2></div>
+ <div data-type="container" id="join"><div data-type="text">Group <span>Join</span></div></div>
+ <div data-type="container"><div><h2>Reels</h2></div><div></div></div>
+ </div>`;
+        runInNewContext(manifest.content_scripts[0].js.map(read).join("\n"), {
+          window,
+          document,
+          location,
+          browser,
+          HTMLVideoElement,
+          URLSearchParams,
+          MutationObserver: window.MutationObserver,
+          requestAnimationFrame: window.requestAnimationFrame.bind(window),
+          cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
+        });
+        await Bun.sleep(0);
+        expect(hidden()).toEqual([]);
+        toggle(true);
+        const expected = [
+          "suggested",
+          "ad",
+          "groups",
+          "new",
+          "cards",
+          "page",
+          "group",
+          "people",
+          "join",
+        ];
+        expect(hidden()).toEqual(expected);
+        expect(document.documentElement.dataset.still).toBeUndefined();
+        document.querySelector("#new button").textContent = "Following";
+        await Bun.sleep(0);
+        await new Promise((resolve) => window.requestAnimationFrame(resolve));
+        expect(hidden()).toEqual(expected.filter((id) => id !== "new"));
+        for (const path of ["/messages/", "/groups/123/", "/someone/", "/marketplace/"]) {
+          location.pathname = path;
+          check();
+          expect(hidden()).toEqual([]);
+        }
+        location.pathname = "/";
+        check();
+        toggle(false);
+        expect(hidden()).toEqual([]);
+        document.body.insertAdjacentHTML(
+          "afterbegin",
+          '<nav><a href="/?filter=all&amp;sk=h_chr">Feeds</a></nav>',
+        );
+        toggle(true);
+        expect(redirects).toEqual([]); // Don't navigate away from a dialog.
+        document.querySelector('[role="dialog"]').remove();
+        for (const search of [
+          "?filter=all&sk=h_chr",
+          "?filter=friends&sk=h_chr",
+          "?story_fbid=123",
+        ]) {
+          location.search = search;
+          check();
+          toggle(true);
+          expect(redirects).toEqual([]);
+        }
+        location.search = "";
+        check();
+        expect(redirects).toEqual(host.startsWith("m.") ? [] : ["/?filter=all&sk=h_chr"]);
+      } finally {
+        await window.happyDOM.close();
+      }
+    },
+  );
+}

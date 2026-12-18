@@ -154,3 +154,14 @@ html[data-still="yt-hide"] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer
 html[data-still="yt-hide"] :is(yt-tab-shape, ytm-tab-renderer):has(a[href$="/shorts"]) {
   display: none !important;
 }
+
+/* Mobile Facebook replaces offscreen posts with fixed-height fillers.
+   Its offsets include filtered posts. Let the remaining rows flow together. */
+[data-type="vscroller"]:has(> [data-still-suggestion]) {
+  > .filler {
+    display: none !important;
+  }
+  > [data-type="container"]:not([data-still-suggestion], [style*="position: absolute"]) {
+    display: flex !important;
+  }
+}

@@ -15,30 +15,40 @@ document.addEventListener("keydown", (event) => {
 });
 
 async function init() {
-  const storage = (globalThis.browser ?? globalThis.chrome).storage.local;
+  const api = globalThis.browser ?? globalThis.chrome;
+  const storage = api.storage.local;
   const saved = await storage.get({
     facebook: "viewer",
     instagram: "viewer",
     x: "viewer",
     youtube: "strict",
     followingOnly: false,
+    facebookFollowingOnly: false,
   });
   if (saved.youtube === "viewer") saved.youtube = "strict";
-  const following = document.querySelector("#following");
-  following.checked = saved.followingOnly;
-  following.disabled = false;
-  following.onchange = async () => {
-    following.disabled = true;
-    alertBox.textContent = "";
-    try {
-      await storage.set({ followingOnly: following.checked });
-    } catch {
-      following.checked = !following.checked;
-      alertBox.textContent = "Couldn’t save this change. Try again.";
-    } finally {
-      following.disabled = false;
-    }
-  };
+  for (const toggle of document.querySelectorAll('input[role="switch"]')) {
+    toggle.checked = saved[toggle.name];
+    toggle.disabled = false;
+    toggle.onchange = async () => {
+      toggle.disabled = true;
+      alertBox.textContent = "";
+      try {
+        await storage.set({ [toggle.name]: toggle.checked });
+        // Mobile Safari can miss storage events while its popup is open.
+        if (toggle.name === "facebookFollowingOnly" && api.tabs) {
+          api.tabs
+            .query({ active: true, currentWindow: true })
+            .then(([tab]) => tab && api.tabs.sendMessage(tab.id, { refreshFacebookFilter: true }))
+            .catch(() => {}); // The active tab may not run Still.
+        }
+      } catch {
+        toggle.checked = !toggle.checked;
+        alertBox.textContent = "Couldn’t save this change. Try again.";
+      } finally {
+        toggle.disabled = false;
+      }
+    };
+  }
   for (const group of document.querySelectorAll("details")) {
     const buttons = [...group.querySelectorAll("button")];
     function render(mode) {

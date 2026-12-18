@@ -5,8 +5,7 @@
   const defaultMode = site === "youtube" ? "strict" : "viewer";
   let mode;
   let leaving = false;
-  // Instagram Home interleaves recommendations with regular posts, then
-  // appends a separate list after the caught-up message.
+  // Each site has its own preference. Only watch Home while a filter is active.
   let followingOnly, observer, frame;
   const hidden = "data-still-suggestion";
   // Desktop Facebook can render a grid of buttons with no Reel links.
@@ -48,10 +47,108 @@
     }
   }
 
+  const feedPath = "/?filter=all&sk=h_chr";
+  function facebookRecommendations(hide) {
+    // Only use Feeds when Facebook offers it on the signed-in desktop Home.
+    // The same query on mobile just opens Home again.
+    if (
+      !leaving &&
+      !location.search &&
+      !location.hash &&
+      location.hostname !== "m.facebook.com" &&
+      document.querySelector(
+        `:is(nav,[role="navigation"],[role="complementary"]) a:is([href="${feedPath}"],[href="https://www.facebook.com${feedPath}"])`,
+      ) &&
+      !document.querySelector('[role="dialog"],[contenteditable="true"]:focus')
+    ) {
+      leaving = true;
+      location.replace(feedPath);
+      return;
+    }
+    const suggestions =
+      /^(people you may know|suggested (groups|pages|friends|for you)|groups you might like|pages you may like|recommended for you)$/i;
+    const promo = /^(sponsored|paid partnership|ad)$/i;
+    const action = /^(follow|join|join group)$/i;
+    const text = (el) =>
+      (el.getAttribute("aria-label") || el.textContent).replaceAll("\u200b", "").trim();
+    // Only inspect the outer post header. A friend's shared post can contain
+    // its own Follow button, and "Follow" in the caption isn't a signal.
+    const mobile = '[data-type="vscroller"] > [data-type="container"]';
+    const desktop =
+      '[role="feed"] > div, [role="feed"] > article, [role="feed"] > [role="article"], main > article, [role="main"] > article';
+    for (const post of document.querySelectorAll(mobile + "," + desktop)) {
+      if (
+        post.closest('[role="dialog"],[role="navigation"]') ||
+        post.parentElement.closest('article,[role="article"],[aria-posinset]')
+      )
+        continue;
+      // Mobile puts the author and action in separate branches of the
+      // first container. Later containers include captions and shared posts.
+      if (post.matches(mobile) && post.firstElementChild?.matches('[data-type="container"]')) {
+        const top = post.firstElementChild;
+        const title = top.querySelector('[data-type="text"]');
+        // People cards each have their own heading below the shelf title.
+        if (
+          (title && suggestions.test(text(title))) ||
+          [...top.querySelectorAll('[role="button"],[data-type="text"]')].some((el) => {
+            if (el.closest('blockquote,article,[role="article"],[role="dialog"]')) return false;
+            const label = text(el);
+            return promo.test(label) || (action.test(label) && el.closest('[role="button"]'));
+          })
+        )
+          hide.add(post);
+        continue;
+      }
+      const heading = post.querySelector('h2,h3,h4,[role="heading"],header');
+      if (heading?.parentElement.closest('blockquote,[data-ad-preview="message"]')) continue;
+      if (heading && suggestions.test(text(heading))) {
+        hide.add(post);
+        continue;
+      }
+      const header = post.matches(mobile)
+        ? post.querySelector('h2,h3,h4,[role="heading"],header,[data-type="text"]')
+        : heading;
+      if (!header) continue;
+      const row =
+        header.parentElement === post || header.matches("header") ? header : header.parentElement;
+      if (row.querySelectorAll('h2,h3,h4,[role="heading"]').length > 1) continue;
+      // The sponsorship label can replace the timestamp below the author.
+      if (
+        post.querySelector(
+          '[aria-label="Sponsored" i]:not(blockquote *,[data-ad-preview="message"] *,[role="dialog"] *,article article *)',
+        )
+      ) {
+        hide.add(post);
+        continue;
+      }
+      const controls = row.querySelectorAll(
+        'button,[role="button"],[role="link"],span,[aria-label]',
+      );
+      if (
+        [...controls].some((el) => {
+          if (el.closest('blockquote,[data-ad-preview="message"],[role="dialog"]')) return false;
+          const label = text(el);
+          return (
+            promo.test(label) ||
+            suggestions.test(label) ||
+            (action.test(label) &&
+              (el.matches('button,[role="button"],[role="link"]') || header.contains(el)))
+          );
+        }) ||
+        promo.test(text(header)) ||
+        suggestions.test(text(header))
+      )
+        hide.add(post);
+    }
+  }
+
   function filterFeed() {
     frame = undefined;
     const hide = new Set();
-    if (site === "facebook" && observer) facebookShelves(hide);
+    if (site === "facebook" && observer && location.pathname === "/") {
+      if (mode !== "off") facebookShelves(hide);
+      if (followingOnly) facebookRecommendations(hide);
+    }
     const main = site === "instagram" && document.querySelector("main");
     if (main && observer && location.pathname === "/") {
       for (const post of main.querySelectorAll("article")) {
@@ -108,7 +205,7 @@
   }
 
   function syncFilter() {
-    const active = site === "facebook" ? mode !== "off" : followingOnly;
+    const active = followingOnly || (site === "facebook" && mode !== "off");
     if (active && location.pathname === "/") {
       if (!observer) {
         observer = new MutationObserver(() => {
@@ -236,15 +333,25 @@
     update();
   });
   document.addEventListener("DOMContentLoaded", update, { once: true });
+  const filterKey = site === "facebook" ? "facebookFollowingOnly" : "followingOnly";
+  if (site === "facebook") {
+    (globalThis.browser ?? globalThis.chrome).runtime?.onMessage?.addListener((message) => {
+      if (!message?.refreshFacebookFilter) return;
+      storage.local.get({ [filterKey]: false }).then((settings) => {
+        followingOnly = settings[filterKey];
+        update();
+      });
+    });
+  }
   storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
-    const filter = site === "instagram" && changes.followingOnly;
+    const filter = (site === "instagram" || site === "facebook") && changes[filterKey];
     if (filter) followingOnly = filter.newValue === true;
     if (changes[site]) mode = changes[site].newValue ?? defaultMode;
     if (filter || changes[site]) update();
   });
-  storage.local.get({ [site]: defaultMode, followingOnly: false }).then((settings) => {
-    followingOnly ??= settings.followingOnly;
+  storage.local.get({ [site]: defaultMode, [filterKey]: false }).then((settings) => {
+    followingOnly ??= settings[filterKey];
     mode ??= settings[site];
     update();
   });
