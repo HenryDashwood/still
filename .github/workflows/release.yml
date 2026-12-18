@@ -161,7 +161,7 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.3'
+          ruby-version: "3.3"
       - run: |
           set -eu
           xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | grep -E '/Xcode_27(\.[0-9]+)*\.app$' | sort -V | tail -1 || true)
