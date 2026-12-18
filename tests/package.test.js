@@ -5,6 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import manifest from "../extension/manifest.json";
 
+test("Safari requires a manifest description of at most 112 characters", () => {
+  expect(typeof manifest.description).toBe("string");
+  expect(manifest.description.trim()).not.toBe("");
+  expect(manifest.description.length).toBeLessThanOrEqual(112);
+});
+
 test("Firefox ships the same extension as Chrome with only Mozilla settings added", async () => {
   const dir = await mkdtemp(join(tmpdir(), "still-"));
   try {

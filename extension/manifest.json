@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Still",
-  "description": "Block scrolling video feeds on Facebook, Instagram, X and YouTube. Optionally filter Facebook and Instagram recommendations.",
+  "description": "Block endless videos on Facebook, Instagram, X and YouTube. Filter Facebook and Instagram recommendations.",
   "version": "0.3.0",
   "permissions": ["storage"],
   "action": {
