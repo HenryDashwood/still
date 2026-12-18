@@ -1,6 +1,6 @@
 // Called by content.js, loaded next in the same Chrome isolated world.
 // eslint-disable-next-line no-unused-vars
-function stillRules(site, mode, path) {
+function stillRules(site, mode, path, search = "") {
   if (mode === "off") return {};
   const strict = mode === "strict";
   if (site === "youtube") {
@@ -8,6 +8,14 @@ function stillRules(site, mode, path) {
     return { style: "yt-hide" };
   }
   const feed = strict ? "strict" : "viewer";
+  if (site === "facebook") {
+    if (/^\/(?:messages|stories|settings|login|marketplace|reels?\/create)(?:\/|$)/i.test(path))
+      return {};
+    // Watch uses the same path for the feed and for a single linked video.
+    if (/^\/watch\/?$/i.test(path) && new URLSearchParams(search).get("v")) return {};
+    if (/^\/(?:reels?(?:\/|$)|watch\/?$)/i.test(path)) return { redirect: "/" };
+    return { style: "fb-" + feed };
+  }
   if (site === "instagram") {
     if (/^\/(direct|stories|accounts|create)(\/|$)/i.test(path)) return {};
     if (/^\/reels?(\/|$)/i.test(path)) return { redirect: "/" };

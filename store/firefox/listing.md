@@ -2,16 +2,17 @@
 
 ## Summary
 
-Hide YouTube Shorts, block scrolling video viewers on Instagram and X, and filter Instagram suggestions.
+Hide YouTube Shorts, block scrolling video viewers on Facebook, Instagram and X, and filter Instagram suggestions.
 
 ## Store description
 
 Keep up with people you follow without getting pulled into an endless video feed.
 
-Still lets you choose how Instagram, X and YouTube work in Firefox. By default, it blocks the scrolling video viewers on Instagram and X while keeping videos in regular posts available.
+Still lets you choose how Facebook, Instagram, X and YouTube work in Firefox. By default, it blocks the scrolling video viewers on Facebook, Instagram and X while keeping videos in regular posts available.
 
 Open Still in the Firefox toolbar to change each site independently.
 
+• Facebook — Block Reels and the Watch feed, hide inline videos too, or switch blocking off.
 • YouTube — Hide Shorts and return to Home when you open a Shorts link. Regular videos stay available.
 • Instagram — Block the Reels viewer, hide inline videos too, or turn video blocking off.
 • Following only — Hide suggested posts, suggested accounts and labelled sponsored posts on Instagram Home. This optional switch works independently of Reels blocking.
@@ -34,7 +35,7 @@ Your settings stay in this browser. Still runs locally without analytics or a se
 
 ## Single purpose
 
-Give users control over distracting content in their Instagram, X and YouTube feeds by filtering scrolling video viewers, inline videos and Instagram recommendations.
+Give users control over distracting content in their Facebook, Instagram, X and YouTube feeds by filtering scrolling video viewers, inline videos and Instagram recommendations.
 
 ## Storage permission
 
@@ -42,7 +43,7 @@ Save the site-specific video blocking choices and the Instagram Following only p
 
 ## Site access
 
-Still needs to read and modify pages on Instagram, X and YouTube to recognise video viewers, hide selected posts, pause hidden videos and stop scrolling to the next clip. Its content scripts run only on the listed Instagram, X and YouTube hosts.
+Still needs to read and modify pages on Facebook, Instagram, X and YouTube to recognise video viewers, hide selected posts, pause hidden videos and stop scrolling to the next clip. Its content scripts run only on the listed Facebook, Instagram, X and YouTube hosts.
 
 ## Data and remote code
 
@@ -50,4 +51,4 @@ All filtering is local. Still transmits no user data off the device. All executa
 
 ## Reviewer instructions
 
-Open https://www.youtube.com/shorts/ and check that Still returns to Home. Check that regular videos remain available. Still requires no account of its own. For full feed testing use signed-in Instagram and X web sessions. With default settings, visit https://www.instagram.com/reels/ and https://x.com/i/videos and confirm that Still returns you to the respective home feeds. Open the toolbar popup and select Instagram. Enable Following only on English Instagram Home with suggestions present. Check that suggested posts disappear and that turning the switch off restores them. Choose the strict video option for Instagram and X to hide inline videos. Turn video blocking off to restore the normal viewers. Reopen the popup to check that settings persist.
+Open https://www.facebook.com/reels/ while signed in and check that Still returns to Facebook Home. Open https://www.youtube.com/shorts/ and check that Still returns to Home. Check that regular videos remain available. Still requires no account of its own. For full feed testing use signed-in Instagram and X web sessions. With default settings, visit https://www.instagram.com/reels/ and https://x.com/i/videos and confirm that Still returns you to the respective home feeds. Open the toolbar popup and select Instagram. Enable Following only on English Instagram Home with suggestions present. Check that suggested posts disappear and that turning the switch off restores them. Choose the strict video option for Instagram and X to hide inline videos. Turn video blocking off to restore the normal viewers. Reopen the popup to check that settings persist.

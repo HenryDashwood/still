@@ -9,10 +9,50 @@
   // appends a separate list after the caught-up message.
   let followingOnly, observer, frame;
   const hidden = "data-still-suggestion";
+  // Desktop Facebook can render a grid of buttons with no Reel links.
+  // Find the smallest panel containing both the grid and its own heading.
+  function facebookShelves(hide) {
+    // Mobile renders a single preview without a link or video element.
+    // Collapse the fixed-height feed slot, including its heading and menu.
+    for (const heading of document.querySelectorAll('[data-type="vscroller"] h2')) {
+      if (heading.textContent.trim() !== "Reels" || heading.closest('[role="dialog"]')) continue;
+      const slot = heading.closest('[data-type="vscroller"] > [data-type="container"]');
+      if (
+        slot &&
+        slot.querySelectorAll("h2").length === 1 &&
+        heading.parentElement.nextElementSibling
+      )
+        hide.add(slot);
+    }
+    for (const grid of document.querySelectorAll('[role="grid"],[role="table"]')) {
+      if (grid.closest('[role="dialog"]')) continue;
+      const label = grid.getAttribute("aria-label");
+      if (label && !/^reels$/i.test(label.trim())) continue;
+      const boundary = grid.closest('main,[role="main"],[role="feed"],body');
+      for (
+        let panel = grid.parentElement;
+        panel && panel !== boundary;
+        panel = panel.parentElement
+      ) {
+        if (panel.querySelectorAll('[role="grid"],[role="table"]').length > 1) break;
+        const headings = panel.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]');
+        if (!headings.length) continue;
+        if (
+          headings.length === 1 &&
+          /^reels$/i.test(headings[0].textContent.trim()) &&
+          !panel.querySelector('article,[role="article"]')
+        )
+          hide.add(panel);
+        break;
+      }
+    }
+  }
+
   function filterFeed() {
     frame = undefined;
     const hide = new Set();
-    const main = document.querySelector("main");
+    if (site === "facebook" && observer) facebookShelves(hide);
+    const main = site === "instagram" && document.querySelector("main");
     if (main && observer && location.pathname === "/") {
       for (const post of main.querySelectorAll("article")) {
         if (post.closest('[role="dialog"]')) continue;
@@ -68,7 +108,8 @@
   }
 
   function syncFilter() {
-    if (followingOnly && location.pathname === "/") {
+    const active = site === "facebook" ? mode !== "off" : followingOnly;
+    if (active && location.pathname === "/") {
       if (!observer) {
         observer = new MutationObserver(() => {
           frame ??= requestAnimationFrame(filterFeed);
@@ -91,26 +132,33 @@
   }
 
   function pause(video) {
-    if (
-      video instanceof HTMLVideoElement &&
-      !video.paused &&
-      (leaving ||
-        (observer && video.closest("[data-still-suggestion]")) ||
-        (document.documentElement.dataset.still?.endsWith("-strict") &&
-          video.closest("article, main, [data-testid=videoPlayer]")))
-    )
+    if (!(video instanceof HTMLVideoElement) || video.paused) return;
+    const style = document.documentElement?.dataset.still;
+    if (leaving || (observer && video.closest("[data-still-suggestion]"))) {
       video.pause();
+    } else if (style === "fb-strict") {
+      if (
+        video.closest('article, main, [role="main"], [role="article"], [role="feed"]') &&
+        !video.closest('[role="dialog"]')
+      )
+        video.pause();
+    } else if (
+      style?.endsWith("-strict") &&
+      video.closest("article, main, [data-testid=videoPlayer]")
+    ) {
+      video.pause();
+    }
   }
 
   function update() {
     const root = document.documentElement;
     if (!root || !mode || leaving) return;
-    const { style, redirect } = stillRules(site, mode, location.pathname);
+    const { style, redirect } = stillRules(site, mode, location.pathname, location.search);
     leaving = !!redirect;
     if (leaving) root.dataset.still = "leaving";
     else if (style) root.dataset.still = style;
     else root.removeAttribute("data-still");
-    if (site === "instagram") syncFilter();
+    if (site === "instagram" || site === "facebook") syncFilter();
     document.querySelectorAll("video").forEach(pause);
     if (redirect) location.replace(redirect);
   }
@@ -171,10 +219,12 @@
   }
   if (!window.navigation?.addEventListener || globalThis.browser) {
     // Some versions of Safari don't notify isolated content scripts about pushState.
-    let path = location.pathname;
+    const route = () =>
+      site === "facebook" ? location.pathname + location.search : location.pathname;
+    let path = route();
     function checkPath() {
-      if (document.hidden || path === location.pathname) return;
-      path = location.pathname;
+      if (document.hidden || path === route()) return;
+      path = route();
       update();
     }
     window.addEventListener("popstate", checkPath);

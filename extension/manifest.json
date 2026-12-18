@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Still",
-  "description": "Block scrolling video feeds on Instagram, X and YouTube. Optionally hide Instagram recommendations.",
-  "version": "0.2.0",
+  "description": "Block scrolling video feeds on Facebook, Instagram, X and YouTube. Optionally hide Instagram recommendations.",
+  "version": "0.3.0",
   "permissions": ["storage"],
   "action": {
     "default_popup": "popup.html",
@@ -17,6 +17,9 @@
   "content_scripts": [
     {
       "matches": [
+        "https://facebook.com/*",
+        "https://www.facebook.com/*",
+        "https://m.facebook.com/*",
         "https://instagram.com/*",
         "https://www.instagram.com/*",
         "https://x.com/*",

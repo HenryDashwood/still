@@ -55,7 +55,7 @@ private struct SetupView: View {
                         Image("LargeIcon").resizable().frame(width: 48, height: 48).accessibilityHidden(true)
                         Text("Still").font(.system(size: 44, weight: .bold, design: .serif))
                     }
-                    Text("Choose what appears in your Instagram, X and YouTube feeds in Safari.")
+                    Text("Choose what appears in your Facebook, Instagram, X and YouTube feeds in Safari.")
                         .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 330)
                     VStack(alignment: .leading, spacing: 16) {
                         #if os(iOS)
@@ -71,7 +71,7 @@ private struct SetupView: View {
                         if settingsError { Text("Open Safari settings manually and select Extensions.") }
                         #endif
                         Divider()
-                        step(2, "Allow website access", "Allow Still on instagram.com, x.com and youtube.com, then reload any open tabs for those sites.")
+                        step(2, "Allow website access", "Allow Still on facebook.com, instagram.com, x.com and youtube.com, then reload any open tabs for those sites.")
                         Divider()
                         step(3, "Choose what to block", "Open Still from Safari’s extensions menu. Keep inline videos, hide them too, or turn on Following only to hide Instagram suggestions.")
                     }

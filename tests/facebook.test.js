@@ -1,0 +1,187 @@
+import { expect, test } from "bun:test";
+import { Window } from "happy-dom";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import manifest from "../extension/manifest.json";
+
+const read = (name) => readFileSync(new URL("../extension/" + name, import.meta.url), "utf8");
+const rules = runInNewContext(read("rules.js") + "\nstillRules", { URLSearchParams });
+test("Facebook redirects viewers but keeps direct Watch videos and private surfaces", () => {
+  for (const mode of ["viewer", "strict"]) {
+    for (const path of ["/reel/", "/reels", "/reel/123/", "/reels/123", "/watch", "/watch/"]) {
+      expect(rules("facebook", mode, path, "?ref=tab")).toEqual({ redirect: "/" });
+      expect(rules("facebook", "off", path)).toEqual({});
+    }
+    for (const path of [
+      "/messages/t/12",
+      "/marketplace/",
+      "/stories/12",
+      "/reels/create/",
+      "/settings",
+      "/login/",
+    ])
+      expect(rules("facebook", mode, path)).toEqual({});
+    expect(rules("facebook", mode, "/watch/", "?ref=tab&v=42")).toEqual({});
+    for (const path of ["/", "/watch/live/", "/person/reels/", "/groups/42", "/watchlist"])
+      expect(rules("facebook", mode, path).redirect).toBeUndefined();
+  }
+});
+
+for (const host of ["facebook.com", "m.facebook.com", "www.facebook.com"]) {
+  test(
+    host + " handles newly playing videos, settings and same-page Watch navigation",
+    async () => {
+      const script = manifest.content_scripts[0];
+      expect(script.matches).toContain("https://" + host + "/*");
+      const window = new Window({ url: "https://" + host + "/" });
+      const { document, HTMLVideoElement } = window;
+      const redirects = [];
+      const location = {
+        hostname: host,
+        pathname: "/",
+        search: "",
+        replace: (target) => redirects.push(target),
+      };
+      let change, check;
+      const browser = {
+        storage: {
+          local: { get: async (defaults) => defaults },
+          onChanged: { addListener: (fn) => (change = fn) },
+        },
+      };
+      try {
+        window.setInterval = (fn) => {
+          check = fn;
+        };
+        runInNewContext(script.js.map(read).join("\n"), {
+          window,
+          document,
+          location,
+          browser,
+          HTMLVideoElement,
+          MutationObserver: window.MutationObserver,
+          requestAnimationFrame: window.requestAnimationFrame.bind(window),
+          cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
+          URLSearchParams,
+        });
+        await Bun.sleep(0);
+        const set = (mode) => change({ facebook: { newValue: mode } }, "local");
+        const add = (parent) => {
+          const video = parent.appendChild(document.createElement("video"));
+          Object.defineProperty(video, "paused", { value: false, writable: true });
+          video.pause = () => {
+            video.paused = true;
+          };
+          video.dispatchEvent(new window.Event("playing"));
+          return video;
+        };
+        document.body.innerHTML =
+          '<div role="feed"><div role="article"></div><div role="dialog"></div></div>';
+        const post = document.querySelector('[role="article"]');
+        const feed = document.querySelector('[role="feed"]');
+        feed.insertAdjacentHTML(
+          "beforeend",
+          `
+          <section><h3>Stories</h3><div role="grid" aria-label="Stories"></div></section>
+          <section id="carousel"><div><h3 id="reels">Reels</h3></div>
+            <div><div role="grid" aria-labelledby="reels"><div role="gridcell" aria-label="Reel by A"></div></div></div>
+          </section>
+          <div data-type="vscroller">
+            <div data-type="container" id="mobile"><div><div><h2><span>Reels</span></h2></div><div></div></div></div>
+            <div data-type="container"><div><h2>Stories</h2></div><div></div></div>
+          </div>
+          <article><h3>Reels</h3><p>Shared text</p></article>`,
+        );
+        const carousel = document.getElementById("carousel");
+        const mobile = document.getElementById("mobile");
+        const hidden = () => [...document.querySelectorAll("[data-still-suggestion]")];
+        await Bun.sleep(0);
+        await new Promise((resolve) => window.requestAnimationFrame(resolve));
+        expect(hidden()).toEqual([carousel, mobile]);
+        expect(add(carousel).paused).toBe(true);
+        const inline = add(post);
+        expect(inline.paused).toBe(false);
+        set("strict");
+        expect(hidden()).toEqual([carousel, mobile]);
+        expect(inline.paused).toBe(true);
+        expect(add(post).paused).toBe(true);
+        expect(add(document.querySelector('[role="dialog"]')).paused).toBe(false);
+        set("off");
+        expect(hidden()).toEqual([]);
+        set("viewer");
+        expect(hidden()).toEqual([carousel, mobile]);
+        mobile.querySelector("span").textContent = "Stories";
+        await Bun.sleep(0);
+        await new Promise((resolve) => window.requestAnimationFrame(resolve));
+        expect(hidden()).toEqual([carousel]);
+        location.pathname = "/messages/";
+        check();
+        expect(hidden()).toEqual([]);
+        set("off");
+        expect(add(post).paused).toBe(false);
+        location.pathname = "/reel/42";
+        check();
+        expect(redirects).toEqual([]);
+        location.pathname = "/watch/";
+        location.search = "?v=123";
+        check();
+        set("viewer");
+        expect(redirects).toEqual([]);
+        location.search = "?ref=tab";
+        check();
+        expect(redirects).toEqual(["/"]);
+        expect(add(post).paused).toBe(true);
+      } finally {
+        await window.happyDOM.close();
+      }
+    },
+  );
+}
+
+// happy-dom caches computed video styles, so start with a fresh page per mode.
+for (const mode of ["viewer", "strict", "off"]) {
+  test("Facebook feed shortcuts and inline player visibility in " + mode, async () => {
+    const window = new Window();
+    const { document } = window;
+    try {
+      document.head.innerHTML = "<style>" + read("feed.css").replace(/\s+/g, " ") + "</style>";
+      document.body.innerHTML = `
+ <div role="tablist" data-mcomponent="MContainer">
+ <div role="tab" id="home" aria-label="Home feed"></div>
+ <div role="tab" id="reelTab" aria-label="Reels, 15 new"></div>
+ <div role="tab" id="friends" aria-label="Friends"></div></div>
+ <div role="tablist" data-mcomponent="MContainer"><div role="tab" id="profileTab" aria-label="Reels"></div></div>
+ <nav><a id="reels" href="https://www.facebook.com/reels/">Reels</a>
+ <a id="top" href="/reel/">Reels</a><a id="side" href="https://www.facebook.com/reel/">Reels</a>
+ <ul><li id="topSlot"><div><a id="topTab" href="/reel/?s=tab">Reels</a></div></li>
+ <li id="sideSlot"><div><a id="sideTab" href="https://www.facebook.com/reel/?s=tab">Reels</a></div></li></ul>
+ <a id="watch" href="/watch/">Watch</a>
+ <a id="profile" href="/someone/reels/">Profile</a>
+ <a id="single" href="/watch/?v=42">Video</a></nav>
+ <section id="shelf" role="region" aria-label="Reels"><a href="/reel/123/">Clip</a></section>
+ <div role="main"><a id="link" href="/reels/">Shared</a>
+ <video id="inline"></video></div>`;
+      document.documentElement.dataset.still = mode === "off" ? "" : "fb-" + mode;
+      const hidden = (id) =>
+        window.getComputedStyle(document.getElementById(id)).display === "none";
+      for (const id of [
+        "reelTab",
+        "reels",
+        "top",
+        "side",
+        "topTab",
+        "sideTab",
+        "topSlot",
+        "sideSlot",
+        "watch",
+        "shelf",
+      ])
+        expect(hidden(id), id).toBe(mode !== "off");
+      for (const id of ["link", "profile", "single", "home", "friends", "profileTab"])
+        expect(hidden(id), id).toBe(false);
+      expect(hidden("inline")).toBe(mode === "strict");
+    } finally {
+      await window.happyDOM.close();
+    }
+  });
+}

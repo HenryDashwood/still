@@ -1,6 +1,8 @@
 # Still
 
-Still blocks scrolling video viewers on X, Instagram and YouTube in Chrome, Edge, Firefox and Safari. Each browser keeps its own settings. On X and Instagram, viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables video blocking for that site. Native social apps are unaffected.
+Still blocks scrolling video viewers on Facebook, X, Instagram and YouTube in Chrome, Edge, Firefox and Safari. Each browser keeps its own settings. On Facebook, X and Instagram, viewer only leaves inline playback available. Strict mode also hides feed videos. Off disables video blocking for that site. Native social apps are unaffected.
+
+**Facebook → Reels and Watch** sends Reel links and the Watch feed to Facebook Home. Direct Watch links with a video ID and ordinary inline videos remain available. Select **Also hide inline videos** to hide and pause videos in feed posts. Select **Off** to restore Facebook’s normal behaviour.
 
 **YouTube → Hide Shorts** hides Shorts shelves, cards and the sidebar shortcut by default. Direct Shorts links go to Home. Regular videos stay available. Choose **Off** to restore YouTube’s usual behavior.
 
@@ -18,7 +20,7 @@ Load `extension/` unpacked in chrome://extensions. Existing local profiles that 
 
 ## Microsoft Edge
 
-Run `bun run build:edge` to create `dist/Still.zip`. Edge and Chrome use the same Chromium package. For local testing, open `edge://extensions`, enable Developer mode and select **Load unpacked**. Choose `extension/` and refresh any open Instagram, X and YouTube tabs.
+Run `bun run build:edge` to create `dist/Still.zip`. Edge and Chrome use the same Chromium package. For local testing, open `edge://extensions`, enable Developer mode and select **Load unpacked**. Choose `extension/` and refresh any open Facebook, Instagram, X and YouTube tabs.
 
 See [Edge listing materials](store/edge/listing.md) for the Partner Center submission.
 
@@ -26,7 +28,7 @@ See [Edge listing materials](store/edge/listing.md) for the Partner Center submi
 
 Run `bun run build:firefox` to create `dist/Still-firefox.zip` and an unpacked copy in `dist/firefox/`. The build adds Firefox’s ID and data collection declaration to the shared manifest. Keep the ID stable for updates. The Android minimum is Firefox 142.
 
-In desktop Firefox 140 or later, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `dist/firefox/manifest.json`. Allow access to Instagram, X and YouTube and refresh open tabs. After edits, rebuild and click **Reload**. Temporary installs last until Firefox restarts.
+In desktop Firefox 140 or later, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `dist/firefox/manifest.json`. Allow access to Facebook, Instagram, X and YouTube and refresh open tabs. After edits, rebuild and click **Reload**. Temporary installs last until Firefox restarts.
 
 Run `bunx web-ext lint --source-dir dist/firefox` to validate the package. For the desktop-only Mozilla listing, run `bun run build:firefox:desktop` and submit `dist/Still-firefox-desktop.zip`. This omits the Android declaration so Mozilla allows desktop-only distribution.
 
@@ -37,7 +39,7 @@ Open `apple/Still.xcodeproj` in Xcode. Run Still (macOS) or Still (iOS). The com
 - Mac builds go to `dist/mac/Build/Products/Debug/Still.app`. The script uses ad hoc signing. Use an Apple development signing identity in Xcode for normal Safari testing. Enable Still in Safari Settings under Extensions.
 - The simulator app is in `dist/ios/Build/Products/Debug-iphonesimulator/Still.app`. Run the iOS scheme, then enable Still in Settings → Apps → Safari → Extensions.
 - On a physical device, choose your Apple development team for both the app and its extension. Use an available bundle identifier and keep the extension ID in ViewController.swift aligned with the target. Select the device and run. Simulator builds cannot be installed on a physical phone.
-- Grant access to x.com, instagram.com and youtube.com. Rebuild and refresh the sites after changing shared files.
+- Grant access to facebook.com, x.com, instagram.com and youtube.com. Rebuild and refresh the sites after changing shared files.
 
 ## Smoke test
 
@@ -46,6 +48,7 @@ Open `apple/Still.xcodeproj` in Xcode. Run Still (macOS) or Still (iOS). The com
 3. Switch X and Instagram independently to strict mode. Check newly loaded videos, photo posts, messages and back navigation.
 4. Choose Off and confirm the viewer opens normally. Reopen the popup and check that choices persist.
 5. On desktop and mobile YouTube, check Home, search and a regular video. Direct Shorts links should return to Home. Switch off and check that Shorts return.
+6. On www.facebook.com and m.facebook.com, try a Reel, the Watch tab and a direct Watch link with a video ID. Check inline playback in each mode and confirm that Messenger is unaffected.
 
 ## Releases
 

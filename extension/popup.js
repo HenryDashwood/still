@@ -17,6 +17,7 @@ document.addEventListener("keydown", (event) => {
 async function init() {
   const storage = (globalThis.browser ?? globalThis.chrome).storage.local;
   const saved = await storage.get({
+    facebook: "viewer",
     instagram: "viewer",
     x: "viewer",
     youtube: "strict",

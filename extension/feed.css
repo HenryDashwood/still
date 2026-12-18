@@ -18,7 +18,85 @@ html[data-still="x-strict"]
   display: none !important;
 }
 
-html[data-still$="-strict"] :is(article, main) video,
+/* Mobile Facebook stacks fixed-width tabs with negative margins.
+   Redistribute the remaining buttons only on the main navigation strip. */
+html[data-still^="fb-"]
+  [role="tablist"][data-mcomponent]:has(> [role="tab"][aria-label^="Home" i]):has(
+    > [role="tab"][aria-label^="Reels" i]
+  ) {
+  flex-direction: row !important;
+}
+html[data-still^="fb-"]
+  [role="tablist"][data-mcomponent]:has(> [role="tab"][aria-label^="Home" i]):has(
+    > [role="tab"][aria-label^="Reels" i]
+  )
+  > [role="tab"] {
+  margin: 0 !important;
+  flex: 1 1 0 !important;
+  /* Keep the original icon offsets centred in the wider hit areas. */
+  padding-inline: calc(100% / 60) !important;
+}
+html[data-still^="fb-"]
+  [role="tablist"][data-mcomponent]:has(> [role="tab"][aria-label^="Home" i])
+  > [role="tab"][aria-label^="Reels" i] {
+  display: none !important;
+}
+
+/* Facebook uses absolute URLs on desktop and relative links on mobile.
+   Limit shortcuts to navigation so posts and shared text links stay intact. */
+html[data-still^="fb-"]
+  :is(nav, [role="navigation"], [role="banner"], [role="complementary"])
+  a:is(
+    [href="/reel"],
+    [href="/reel/"],
+    [href^="/reel/?"],
+    [href="/reels"],
+    [href="/reels/"],
+    [href^="/reels/?"],
+    [href="/watch"],
+    [href="/watch/"],
+    [href="https://www.facebook.com/reel"],
+    [href="https://www.facebook.com/reel/"],
+    [href^="https://www.facebook.com/reel/?"],
+    [href="https://www.facebook.com/reels"],
+    [href="https://www.facebook.com/reels/"],
+    [href^="https://www.facebook.com/reels/?"],
+    [href="https://www.facebook.com/watch"],
+    [href="https://www.facebook.com/watch/"],
+    [href="https://m.facebook.com/reel"],
+    [href="https://m.facebook.com/reel/"],
+    [href^="https://m.facebook.com/reel/?"],
+    [href="https://m.facebook.com/reels"],
+    [href="https://m.facebook.com/reels/"],
+    [href^="https://m.facebook.com/reels/?"],
+    [href="https://m.facebook.com/watch"],
+    [href="https://m.facebook.com/watch/"],
+    [href="https://facebook.com/reel"],
+    [href="https://facebook.com/reel/"],
+    [href^="https://facebook.com/reel/?"],
+    [href="https://facebook.com/reels"],
+    [href="https://facebook.com/reels/"],
+    [href^="https://facebook.com/reels/?"],
+    [href="https://facebook.com/watch"],
+    [href="https://facebook.com/watch/"]
+  ),
+html[data-still^="fb-"]
+  :is(nav, [role="navigation"])
+  li:has(a[href^="/reel/?"], a[href^="https://www.facebook.com/reel/?"]):not(
+    :has(a:not([href*="/reel/?"]))
+  ),
+html[data-still^="fb-"]
+  :is([role="region"], [role="complementary"], [role="list"])[aria-label="Reels" i]:has(
+    a[href*="/reel/"]
+  ),
+html[data-still="fb-strict"]
+  :is(article, main, [role="main"], [role="article"], [role="feed"])
+  video:not([role="dialog"] video) {
+  display: none !important;
+}
+
+html[data-still="ig-strict"] :is(article, main) video,
+html[data-still="x-strict"] :is(article, main) video,
 html[data-still="leaving"] body {
   display: none !important;
 }
