@@ -4,6 +4,8 @@ require "json"
 require "shellwords"
 require "tmpdir"
 
+require_relative "artwork"
+
 opt_out_usage
 
 def release_info
@@ -129,13 +131,16 @@ lane :safari do
            else
              {skip_binary_upload: true, build_number: existing}
            end
-  upload_to_app_store(
-    **binary, api_key: api, app_identifier: identifier, platform: platform,
-    app_version: version, force: true, skip_screenshots: true, version_check_wait_retry_limit: 2,
-    release_notes: {"en-GB" => release.fetch("notes")},
-    description: {"en-GB" => description.strip}, app_review_information: {notes: review.strip},
-    submit_for_review: true, automatic_release: true, reject_if_possible: false,
-    submission_information: {export_compliance_uses_encryption: false},
-    precheck_include_in_app_purchases: false
-  )
+  with_still_screenshots(platform) do |screenshots|
+    upload_to_app_store(
+      **binary, api_key: api, app_identifier: identifier, platform: platform,
+      app_version: version, force: true, version_check_wait_retry_limit: 2,
+      screenshots_path: screenshots, overwrite_screenshots: true,
+      release_notes: {"en-GB" => release.fetch("notes")},
+      description: {"en-GB" => description.strip}, app_review_information: {notes: review.strip},
+      submit_for_review: true, automatic_release: true, reject_if_possible: false,
+      submission_information: {export_compliance_uses_encryption: false},
+      precheck_include_in_app_purchases: false
+    )
+  end
 end

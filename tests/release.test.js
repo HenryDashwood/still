@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, spyOn } from "bun:test";
-import { chrome, edge, firefox } from "../scripts/release.js";
+import { chrome, edge, firefox, syncPreviews } from "../scripts/release.js";
 import manifest from "../extension/manifest.json";
 
 async function simulate(keys, responses, run) {
@@ -100,22 +100,71 @@ test("Edge reuses the latest operation with authenticated GET requests only", as
     await rm(dir, { recursive: true, force: true });
   }
 });
+const gallery = [11, 12, 13, 14].map((id) => ({ id, image_size: [1280, 800] }));
+const listing = { default_locale: "en-GB", guid: "still@henrydashwood.com", previews: [{ id: 5 }] };
+const replacements = () => [
+  ...gallery.flatMap(({ id }) => [{ id }, {}]),
+  { previews: gallery },
+  new Response(null, { status: 204 }),
+];
+
+test("Firefox only removes old screenshots after all replacements finish and skips unchanged artwork", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "still-"));
+  try {
+    const receipt = join(dir, "receipt.json");
+    const sync = (info) => syncPreviews(info, "https://example.com/", () => ({}), receipt);
+    const calls = await simulate([], replacements(), () => sync(listing));
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.body.get("image").name)).toEqual([
+      "facebook.jpg",
+      "youtube.jpg",
+      "instagram.jpg",
+      "x.jpg",
+    ]);
+    expect(JSON.parse(calls[1].body).caption["en-GB"]).toContain("Facebook");
+    expect(calls.at(-2).method).toBe("GET");
+    expect(calls.at(-1).url).toEndWith("/previews/5/");
+    expect(calls.at(-1).method).toBe("DELETE");
+    expect(await simulate([], [], () => sync({ ...listing, previews: gallery }))).toHaveLength(0);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Firefox rolls back only new previews if captioning fails", async () => {
+  const deleted = [];
+  const mock = spyOn(globalThis, "fetch").mockImplementation(async (url, opts) => {
+    if (opts.method === "POST") return Response.json({ id: 10 });
+    if (opts.method === "PATCH") return new Response(null, { status: 401 });
+    deleted.push(url);
+    return new Response(null, { status: 204 });
+  });
+  try {
+    await expect(syncPreviews(listing, "https://example.com/", () => ({}))).rejects.toThrow(
+      "HTTP 401",
+    );
+    expect(deleted).toEqual(["https://example.com/previews/10/"]);
+  } finally {
+    mock.mockRestore();
+  }
+});
+
 test("Mozilla uploads source and patches notes separately", async () => {
   const calls = await simulate(
     ["AMO_JWT_ISSUER", "AMO_JWT_SECRET"],
     [
-      { default_locale: "en-GB", guid: "still@henrydashwood.com" },
+      listing,
       { uuid: "abc" },
       { processed: true, valid: true, version: manifest.version },
+      ...replacements(),
       { id: 123, version: manifest.version },
       {},
     ],
     firefox,
   );
   expect(calls[1].body.get("channel")).toBe("listed");
-  expect(calls[3].body.has("source")).toBe(true);
-  expect(calls[4].method).toBe("PATCH");
-  expect(JSON.parse(calls[4].body).release_notes["en-GB"]).toBeTruthy();
+  expect(calls.at(-2).body.has("source")).toBe(true);
+  expect(calls.at(-1).method).toBe("PATCH");
+  expect(JSON.parse(calls.at(-1).body).release_notes["en-GB"]).toBeTruthy();
 });
 
 test("credential checks never upload, publish or update a store", async () => {

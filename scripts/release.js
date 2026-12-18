@@ -138,7 +138,94 @@ export async function edge(checkOnly = false, operationFile) {
   console.log("Edge submission accepted");
 }
 
-export async function firefox(checkOnly = false) {
+const screenshots = [
+  ["facebook", "Facebook Reels and Friends and following only settings"],
+  ["youtube", "YouTube Shorts settings"],
+  ["instagram", "Instagram Reels and Following only settings"],
+  ["x", "X video viewer settings"],
+];
+
+export async function syncPreviews(info, addon, auth, receipt) {
+  const endpoint = addon + "previews/";
+  const previous = info.previews;
+  const ids = new Set(previous?.map((p) => p.id));
+  if (
+    !Array.isArray(previous) ||
+    ids.size !== previous.length ||
+    ![...ids].every((id) => Number.isSafeInteger(id) && id > 0)
+  )
+    throw new Error("Unexpected Firefox preview list");
+
+  const images = await Promise.all(
+    screenshots.map(async ([site, caption]) => {
+      const file = Bun.file(`store/firefox/${site}.jpg`);
+      const bytes = await file.arrayBuffer();
+      if (!bytes.byteLength) throw new Error("Empty screenshot: " + site);
+      return {
+        site,
+        caption,
+        file: new File([bytes], site + ".jpg", { type: "image/jpeg" }),
+        hash: new Bun.CryptoHasher("sha256").update(bytes).digest("hex"),
+      };
+    }),
+  );
+  const fingerprint = JSON.stringify(
+    images.map(({ site, caption, hash }) => [site, caption, hash]),
+  );
+  if (receipt && (await Bun.file(receipt).exists())) {
+    const saved = await Bun.file(receipt).json();
+    if (
+      saved.fingerprint === fingerprint &&
+      ids.size === images.length &&
+      saved.ids.every((id, i) => id === previous[i]?.id) &&
+      saved.ids.length === ids.size
+    ) {
+      console.log("Firefox screenshots unchanged");
+      return;
+    }
+  }
+
+  // Keep the previous gallery until every replacement has an ID and caption.
+  const created = [];
+  try {
+    for (const [index, { site, file, caption }] of images.entries()) {
+      const data = new FormData();
+      data.set("image", file, site + ".jpg");
+      data.set("position", String(index + 1));
+      const { id } = await (await request(endpoint, auth(), data)).json();
+      if (!Number.isSafeInteger(id) || id <= 0 || ids.has(id) || created.includes(id))
+        throw new Error("Unexpected Firefox screenshot ID");
+      created.push(id);
+      await request(
+        endpoint + id + "/",
+        { ...auth(), ...json },
+        JSON.stringify({ caption: { [info.default_locale]: caption } }),
+        "PATCH",
+      );
+    }
+    // AMO resizes images asynchronously. Never retire the old set on a partial upload.
+    await poll(async () => {
+      const { previews } = await (await request(addon, auth())).json();
+      return created.every((id) =>
+        previews.some((p) => p.id === id && p.image_size?.[0] > 0 && p.image_size?.[1] > 0),
+      );
+    });
+  } catch (error) {
+    for (const id of created) {
+      try {
+        await request(endpoint + id + "/", auth(), undefined, "DELETE");
+      } catch {
+        console.warn("::warning::Check Firefox preview " + id + " after failed upload");
+      }
+    }
+    throw error;
+  }
+  for (const id of ids) await request(endpoint + id + "/", auth(), undefined, "DELETE");
+  if (receipt) await Bun.write(receipt, JSON.stringify({ fingerprint, ids: created }));
+  console.log("Updated Firefox screenshots");
+}
+
+export async function firefox(checkOnly = false, receipt) {
   const base = "https://addons.mozilla.org/api/v5/addons/";
   const addon = base + "addon/still-feed-control/";
   function auth() {
@@ -179,6 +266,7 @@ export async function firefox(checkOnly = false) {
       throw new Error("Check Mozilla validation for " + uuid);
     return true;
   });
+  await syncPreviews(info, addon, auth, receipt);
   const form = new FormData();
   form.set("upload", uuid);
   form.set("source", Bun.file("dist/Still-firefox-desktop-source.zip"), "source.zip");
@@ -211,6 +299,7 @@ if (import.meta.main) {
     if (!["check", "all", process.argv[2]].includes(target))
       throw new Error("Missing or mismatched release target");
     if (run === edge) await edge(target === "check", process.env.EDGE_OPERATION_FILE);
+    else if (run === firefox) await firefox(target === "check", process.env.FIREFOX_ARTWORK_FILE);
     else await run(target === "check");
   }
 }

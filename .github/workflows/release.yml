@@ -73,6 +73,24 @@ jobs:
             dist/Still-firefox-desktop-source.zip
             dist/notes.txt
 
+      - name: Package dashboard artwork
+        id: artwork
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-artwork
+          if-no-files-found: error
+          path: |
+            store/chrome/*.jpg
+            store/edge/*.png
+      - name: Explain artwork delivery
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+
+          ### Store artwork
+          Apple and Firefox submissions use the screenshots in this commit.
+          For artwork changes, [download the Chrome and Edge images](${{ steps.artwork.outputs.artifact-url }}) and save them in the [Chrome dashboard](https://chrome.google.com/webstore/devconsole/b8499078-cbd9-48a9-9e67-aee7fc0ab2cf/jncfgobacikapelknnllgmjgmpjcckbj/edit/listing) and [Edge Partner Center](https://partner.microsoft.com/en-us/dashboard/microsoftedge/d84cd8b4-ed2c-4645-8581-67f96727a630/packages/dashboard) before submitting. Leave pending reviews in place.
+          EOF
+
   browsers:
     permissions:
       actions: read
@@ -112,17 +130,20 @@ jobs:
           CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
           CHROME_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
         run: bun scripts/release.js chrome
-      - name: Find the latest Edge operation on master
-        if: matrix.store == 'edge' && inputs.target == 'check'
+      - name: Retrieve previous store operation or artwork receipt
+        if: (matrix.store == 'edge' && inputs.target == 'check') || (matrix.store == 'firefox' && inputs.target != 'check')
         env:
           GH_TOKEN: ${{ github.token }}
+          STORE: ${{ matrix.store }}
         run: |
           set -euo pipefail
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=edge-operation&per_page=100" \
+          artifact=edge-operation
+          if [[ "$STORE" == firefox ]]; then artifact=firefox-artwork; fi
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$artifact&per_page=100" \
             --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "master" and .workflow_run.head_repository_id == .workflow_run.repository_id)] | max_by(.created_at) | .workflow_run.id // empty')
           if [[ -n "$run" ]]; then
-            gh run download "$run" --name edge-operation --dir "$RUNNER_TEMP/edge"
-            test -s "$RUNNER_TEMP/edge/operation.json"
+            gh run download "$run" --name "$artifact" --dir "$RUNNER_TEMP/$STORE"
+            test -s "$RUNNER_TEMP/$STORE/operation.json"
           fi
       - if: matrix.store == 'edge'
         env:
@@ -140,9 +161,19 @@ jobs:
           if-no-files-found: ignore
       - if: matrix.store == 'firefox'
         env:
+          FIREFOX_ARTWORK_FILE: ${{ runner.temp }}/firefox/operation.json
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: bun scripts/release.js firefox
+
+      - name: Save Firefox artwork receipt
+        if: always() && matrix.store == 'firefox' && (inputs.target == 'firefox' || inputs.target == 'all')
+        uses: actions/upload-artifact@v7
+        with:
+          name: firefox-artwork
+          path: ${{ runner.temp }}/firefox/operation.json
+          overwrite: true
+          if-no-files-found: ignore
 
   safari:
     needs: package
@@ -170,6 +201,10 @@ jobs:
           echo "DEVELOPER_DIR=${DEVELOPER_DIR:-$(xcode-select -p)}" >> "$GITHUB_ENV"
           gem install fastlane -v 2.243.0 --no-document
           ruby -c fastlane/Fastfile
+      - name: Validate platform screenshots without uploading
+        run: ruby -r ./fastlane/artwork -e 'with_still_screenshots(ENV.fetch("PLATFORM")) { |dir| puts Dir.children(File.join(dir, "en-GB")) }'
+        env:
+          PLATFORM: ${{ matrix.platform }}
       - name: ${{ inputs.target == 'sign' && 'Sign and verify without upload' || 'Sign, upload and submit' }}
         env:
           RELEASE_TARGET: ${{ inputs.target }}

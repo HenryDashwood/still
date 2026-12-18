@@ -1,7 +1,7 @@
 # Releasing Still
 
 1. Set the browser version in `extension/manifest.json`. Add `releases/<version>.json` using [0.2.0](0.2.0.json) as the template. Write one plain-text `notes` paragraph (up to 500 characters). Choose an increasing `appleVersion` because the Safari apps started at 1.0. The workflow overrides Xcode's local version and build number.
-2. Check the four `store/*/listing.md` files whenever permissions or features change. Review the site's privacy disclosures in each dashboard. The browser store APIs here do not synchronise listing copy, screenshots or new permission justifications. The Apple lane reads Description and Review notes from the Apple listing.
+2. Check the four `store/*/listing.md` files whenever permissions or features change. Review the site's privacy disclosures in each dashboard. Review listing copy and permission justifications manually. See artwork delivery below before submitting. The Apple lane reads Description and Review notes from the Apple listing.
 3. Commit the changes to master. Run `gh workflow run release.yml --ref master -f target=package` or push a matching v-prefixed tag. Both routes run tests and create a downloadable artifact with the Chrome/Edge ZIP, desktop Firefox ZIP, Mozilla source ZIP and notes. No store keys or uploads are involved. For a local build run `bun install --frozen-lockfile && bun test && bun scripts/release.js prepare`.
 4. Check the initial listing is approved, there is no unrelated draft or pending review, and the Apple export declaration still applies. Choose **Release Still** in Actions on master, or run the command below. Choose one target to retry just that store. The signing test and Apple submission jobs both use the same signing lane.
 
@@ -17,6 +17,14 @@ Run `gh workflow run release.yml --ref master -f target=sign` for an Apple signi
 Edge releases save the upload operation ID as soon as Microsoft accepts the package. The publish ID replaces it when Microsoft accepts the submission. Only the operation type and ID go into the `edge-operation` GitHub artifact, which follows repository retention settings. Checks read the newest available artifact from master and make one authenticated GET. A failed historical operation can still confirm authentication. Before the first API release or after artifact expiry, the check warns that only secret presence was verified. If Microsoft rejects a saved ID, the check fails without retrying the submission.
 
 Targets are `package` (default), `check`, `sign`, `all`, `chrome`, `edge`, `firefox`, `ios` and `osx`. Submissions request standard publication after approval. Verify status in each store. An accepted submission can still be rejected. If a job times out, check for a successful upload before retrying. For an already processed Apple build, supply its number with the same version on master, e.g. `-f target=ios -f existing_build=301`. If Mozilla creates a version but updating notes fails, edit that version's release notes in Developer Hub.
+
+## Artwork delivery
+
+Run the package target first to download the separate `dashboard-artwork` artifact. Save changed screenshots and tiles in the [Chrome dashboard](https://chrome.google.com/webstore/devconsole/) and [Edge Partner Center](https://partner.microsoft.com/dashboard/microsoftedge) before starting a submission. These APIs only deliver the package and submission, so leave existing reviews alone and wait until edits are allowed.
+
+Apple submissions replace the editable version’s en-GB screenshots from `store/apple`. iOS uses `iphone.jpg` and `ipad.jpg`, macOS uses `mac.jpg`. The signing test checks dimensions locally. The submission lane checks review state before signing and uploads screenshots even for an existing build retry.
+
+Firefox manages the entire listing gallery from `store/firefox` in Facebook, YouTube, Instagram, X order. After package validation and before creating the version, it uploads and captions replacements, waits for Mozilla to process them, then removes the previous gallery. This listing change can be visible even if version submission later fails. The `firefox-artwork` artifact records image hashes, captions and preview IDs. Unchanged sets are skipped while the receipt is available. If a receipt expires the next submission refreshes the set. Check Developer Hub for duplicates if cleanup fails.
 
 ## One-time setup
 
