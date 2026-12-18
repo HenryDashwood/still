@@ -22,7 +22,7 @@ Your settings stay in this browser. Still runs locally without analytics or a se
 
 - Package — `dist/Still.zip` from `bun run build:edge`
 - Logo — `store/edge/logo.png` rendered from `extension/icons/still.svg`
-- Screenshots — `store/edge/instagram.png` and `store/edge/x.png` (1280 × 800)
+- Screenshots — `store/edge/facebook.png`, `store/edge/youtube.png`, `store/edge/instagram.png` and `store/edge/x.png` (1280 × 800)
 - Small promotional tile — `store/edge/tile.png` (440 × 280)
 
 - Language — English (US)
