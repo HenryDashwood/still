@@ -3,9 +3,14 @@ import { createHmac, randomUUID } from "node:crypto";
 import manifest from "../extension/manifest.json";
 
 const { version } = manifest;
-const { appleVersion, notes } = await Bun.file(`releases/${version}.json`).json();
+const { appleVersion, notes, ios } = await Bun.file(`releases/${version}.json`).json();
 if (!/^\d+\.\d+(\.\d+)?$/.test(appleVersion) || !notes?.trim() || notes.length > 500)
   throw new Error("Check Apple version and release notes (1–500 characters)");
+if (
+  ios &&
+  (!/^\d+\.\d+(\.\d+)?$/.test(ios.appleVersion) || !ios.notes?.trim() || ios.notes.length > 500)
+)
+  throw new Error("Check iOS version and release notes (1–500 characters)");
 if (process.env.GITHUB_REF_TYPE === "tag" && process.env.GITHUB_REF_NAME !== "v" + version)
   throw new Error("Tag must match extension/manifest.json");
 
@@ -16,8 +21,9 @@ export async function prepare() {
   for (const target of ["chrome", "firefox-desktop"])
     await $`${process.execPath} scripts/package-extension.js ${target}`;
   await $`git archive --format=zip -o dist/Still-firefox-desktop-source.zip HEAD extension scripts/package-extension.js package.json bun.lock bunfig.toml README.md`;
-  await Bun.write("dist/notes.txt", notes + "\n");
-  console.log(`Still ${version} / Safari ${appleVersion}\n${notes}`);
+  const summary = ios ? `${notes}\n\niOS ${ios.appleVersion}\n${ios.notes}` : notes;
+  await Bun.write("dist/notes.txt", summary + "\n");
+  console.log(`Still ${version} / Safari ${appleVersion}\n${summary}`);
 }
 
 function required(key) {

@@ -1,4 +1,8 @@
 {
   "appleVersion": "1.2",
-  "notes": "Still now supports Facebook. Reels and the Watch feed return you to Home, while videos in regular posts stay available. Open Still and choose Facebook to hide inline videos too or turn blocking off. The optional Friends and following only switch filters suggested posts independently."
+  "notes": "Still now supports Facebook. Reels and the Watch feed return you to Home, while videos in regular posts stay available. Open Still and choose Facebook to hide inline videos too or turn blocking off. The optional Friends and following only switch filters suggested posts independently.",
+  "ios": {
+    "appleVersion": "1.2.1",
+    "notes": "Updated the App Store screenshots to show how to configure Still for Facebook, Instagram, X and YouTube on iPhone and iPad. Blocking behaviour is unchanged."
+  }
 }

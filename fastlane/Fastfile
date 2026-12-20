@@ -11,7 +11,8 @@ opt_out_usage
 def release_info
   root = File.expand_path("..", Dir.pwd)
   version = JSON.parse(File.read("#{root}/extension/manifest.json")).fetch("version")
-  JSON.parse(File.read("#{root}/releases/#{version}.json"))
+  release = JSON.parse(File.read("#{root}/releases/#{version}.json"))
+  release.merge(release.fetch(ENV.fetch("STILL_PLATFORM"), {}))
 end
 
 def check_export_compliance
