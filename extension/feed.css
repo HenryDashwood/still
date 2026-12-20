@@ -3,12 +3,24 @@ html[data-still^="x-"] :is(a[href="/i/videos"], a[href="/i/video"], a[href="/i/i
   display: none !important;
 }
 
+/* Collapse the single-video aspect box, keeping mixed carousel slides intact. */
+html[data-still="ig-strict"] article:not(:has(ul li)) div[style*="padding-bottom"]:has(video) {
+  display: none !important;
+}
+
 /* Match Reel players, excluding profile tabs and ordinary text links. */
 html[data-still="ig-strict"] article:has(a:is([href^="/reels/"], [href^="/reel/"]) video),
 html[data-still="ig-strict"] a:is([href^="/reels/"], [href^="/reel/"]):has(img, video) {
   display: none !important;
 }
 
+/* X reserves the frame with a percentage spacer next to the player. Hide
+   its single-media border too, without touching the text or quoted post. */
+html[data-still="x-strict"]
+  article
+  div:has([data-testid="videoPlayer"]):has(
+    > div:only-child > div:only-child > div[style*="padding-bottom"]:first-child
+  ),
 html[data-still="x-strict"]
   article
   [data-testid="tweetPhoto"]:has([data-testid="videoPlayer"], video),

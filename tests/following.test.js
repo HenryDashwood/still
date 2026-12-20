@@ -140,3 +140,30 @@ test("Instagram switch persists separately from video choices", async () => {
     window.close();
   }
 });
+
+for (const mode of ["x-strict", "ig-strict", "ig-viewer", "x-viewer", ""]) {
+  test("Mobile media frames preserve text and photos in " + (mode || "off"), async () => {
+    const window = new Window();
+    const { document } = window;
+    try {
+      document.documentElement.dataset.still = mode;
+      document.head.innerHTML = "<style>" + read("feed.css").replace(/\s+/g, " ") + "</style>";
+      const box = (id, media) =>
+        `<div id="${id}"><div><div><div style="padding-bottom: 56%"></div><div>${media}</div></div></div></div>`;
+      document.body.innerHTML = `<main><article>
+      <p id="text">Caption</p>
+      ${box("player", '<div><div data-testid="videoPlayer"><video></video></div></div>')}
+      ${box("photo", "<img>")}
+      <div id="reel" style="padding-bottom: 125%"><video></video><button>Play</button></div>
+      </article><article><ul><li><div id="slide" style="padding-bottom: 100%"><video></video></div></li><li><img></li></ul>
+    </article></main>`;
+      const hidden = (id) =>
+        window.getComputedStyle(document.getElementById(id)).display === "none";
+      expect(hidden("player"), mode).toBe(mode === "x-strict");
+      expect(hidden("reel"), mode).toBe(mode === "ig-strict");
+      for (const id of ["text", "photo", "slide"]) expect(hidden(id), id).toBe(false);
+    } finally {
+      await window.happyDOM.close();
+    }
+  });
+}

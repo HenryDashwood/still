@@ -237,6 +237,17 @@ for (const host of ["www.facebook.com", "m.facebook.com"]) {
  <div data-type="container"><div data-type="container"><div data-type="text">Friend</div></div>
    <div data-type="container"><div role="button" data-type="text">Follow</div></div>
  </div>
+ <div data-type="container" id="mobileAd">
+   <div data-type="container"><div data-tracking-image-id="1"></div></div>
+   <div data-type="container"><div data-type="text">Page</div><div data-type="text">Ad\u{f078b}\u{f17e1}</div></div>
+ </div>
+ <div data-type="container" id="mobileSponsor">
+   <div data-type="container"><div data-type="text">\u200eSponsored\u200e</div></div>
+ </div>
+ <div data-type="container" id="friend">
+   <div data-type="container"><div data-type="text">Adam</div></div>
+   <div data-type="container"><div data-type="text">Ad</div></div>
+ </div>
  <div data-type="container" id="people"><h2>People you may know</h2></div>
  <div data-type="container" id="join"><div data-type="text">Group <span>Join</span></div></div>
  <div data-type="container"><div><h2>Reels</h2></div><div></div></div>
@@ -263,6 +274,8 @@ for (const host of ["www.facebook.com", "m.facebook.com"]) {
           "cards",
           "page",
           "group",
+          "mobileAd",
+          "mobileSponsor",
           "people",
           "join",
         ];

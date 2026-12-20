@@ -85,14 +85,23 @@
       // Mobile puts the author and action in separate branches of the
       // first container. Later containers include captions and shared posts.
       if (post.matches(mobile) && post.firstElementChild?.matches('[data-type="container"]')) {
-        const top = post.firstElementChild;
+        // A tracking pixel may occupy its own container before the author row.
+        let top = post.firstElementChild;
+        if (
+          top.firstElementChild?.matches("[data-tracking-image-id]:only-child") &&
+          top.nextElementSibling?.matches('[data-type="container"]')
+        )
+          top = top.nextElementSibling;
         const title = top.querySelector('[data-type="text"]');
         // People cards each have their own heading below the shelf title.
         if (
           (title && suggestions.test(text(title))) ||
           [...top.querySelectorAll('[role="button"],[data-type="text"]')].some((el) => {
             if (el.closest('blockquote,article,[role="article"],[role="dialog"]')) return false;
-            const label = text(el);
+            // Mobile timestamps append private-use icon glyphs and bidi marks.
+            const label = text(el)
+              .replace(/[\p{Co}\p{Cf}]/gu, "")
+              .trim();
             return promo.test(label) || (action.test(label) && el.closest('[role="button"]'));
           })
         )
