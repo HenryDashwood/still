@@ -18,9 +18,9 @@ export async function prepare() {
   // The AMO source archive and both binaries must use the same inputs.
   const dirty = await $`git status --porcelain -- extension scripts/package-extension.js`.text();
   if (dirty.trim()) throw new Error("Commit package inputs before preparing a release");
-  for (const target of ["chrome", "firefox-desktop"])
+  for (const target of ["chrome", "firefox"])
     await $`${process.execPath} scripts/package-extension.js ${target}`;
-  await $`git archive --format=zip -o dist/Still-firefox-desktop-source.zip HEAD extension scripts/package-extension.js package.json bun.lock bunfig.toml README.md`;
+  await $`git archive --format=zip -o dist/Still-firefox-source.zip HEAD extension scripts/package-extension.js package.json bun.lock bunfig.toml README.md`;
   const summary = ios ? `${notes}\n\niOS ${ios.appleVersion}\n${ios.notes}` : notes;
   await Bun.write("dist/notes.txt", summary + "\n");
   console.log(`Still ${version} / Safari ${appleVersion}\n${summary}`);
@@ -262,7 +262,7 @@ export async function firefox(checkOnly = false, receipt) {
     throw new Error("Check Mozilla listing");
   const body = new FormData();
   body.set("channel", "listed");
-  body.set("upload", Bun.file("dist/Still-firefox-desktop.zip"), "Still.zip");
+  body.set("upload", Bun.file("dist/Still-firefox.zip"), "Still.zip");
   const { uuid } = await (await request(base + "upload/", auth(), body)).json();
   if (!uuid) throw new Error("Missing Mozilla upload id");
   await poll(async () => {
@@ -270,15 +270,18 @@ export async function firefox(checkOnly = false, receipt) {
     if (!result.processed) return false;
     if (!result.valid || result.version !== version)
       throw new Error("Check Mozilla validation for " + uuid);
+    if (!result.manifest_data?.explicitly_compatible_with_android)
+      throw new Error("Mozilla did not confirm Firefox for Android compatibility");
+    console.log("Mozilla confirmed Firefox for Android compatibility");
     return true;
   });
   await syncPreviews(info, addon, auth, receipt);
   const form = new FormData();
   form.set("upload", uuid);
-  form.set("source", Bun.file("dist/Still-firefox-desktop-source.zip"), "source.zip");
+  form.set("source", Bun.file("dist/Still-firefox-source.zip"), "source.zip");
   form.set(
     "approval_notes",
-    "Run bun scripts/package-extension.js firefox-desktop from the source root. The JavaScript is shipped unchanged. Test YouTube Shorts and a regular watch link.",
+    "Run bun scripts/package-extension.js firefox from the source root. The JavaScript is shipped unchanged. On desktop and Android, test YouTube Shorts and a regular watch link. On Android, enable Friends and following only on Facebook and hide inline videos on Instagram and X.",
   );
 
   const created = await (await request(addon + "versions/", auth(), form)).json();
@@ -287,7 +290,7 @@ export async function firefox(checkOnly = false, receipt) {
   console.log("Mozilla version submitted", created.version);
   await request(
     addon + "versions/" + created.id + "/",
-    { ...auth, ...json },
+    { ...auth(), ...json },
     JSON.stringify({
       release_notes: { [info.default_locale]: notes },
     }),

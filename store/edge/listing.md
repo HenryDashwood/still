@@ -6,7 +6,7 @@ Keep up with people you follow without getting pulled into an endless video feed
 
 Still lets you choose how Facebook, Instagram, X and YouTube work in Microsoft Edge. By default, it blocks the scrolling video viewers on Facebook, Instagram and X while keeping videos in regular posts available.
 
-Open Still in the Microsoft Edge toolbar to change each site independently.
+Open Still from the Microsoft Edge toolbar on desktop or the Extensions menu on Android to change each site independently.
 
 • Facebook — Block Reels and the Watch feed, hide inline videos too, or switch blocking off. Enable Friends and following only to open chronological Feeds where available and hide labelled recommendations and sponsored posts.
 • YouTube — Hide Shorts and return to Home when you open a Shorts link. Regular videos stay available.

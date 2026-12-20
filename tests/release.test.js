@@ -148,13 +148,37 @@ test("Firefox rolls back only new previews if captioning fails", async () => {
   }
 });
 
+test("Mozilla stops before changing the listing if Android support is missing", async () => {
+  await expect(
+    simulate(
+      ["AMO_JWT_ISSUER", "AMO_JWT_SECRET"],
+      [
+        listing,
+        { uuid: "abc" },
+        {
+          processed: true,
+          valid: true,
+          version: manifest.version,
+          manifest_data: { explicitly_compatible_with_android: false },
+        },
+      ],
+      firefox,
+    ),
+  ).rejects.toThrow("Android compatibility");
+});
+
 test("Mozilla uploads source and patches notes separately", async () => {
   const calls = await simulate(
     ["AMO_JWT_ISSUER", "AMO_JWT_SECRET"],
     [
       listing,
       { uuid: "abc" },
-      { processed: true, valid: true, version: manifest.version },
+      {
+        processed: true,
+        valid: true,
+        version: manifest.version,
+        manifest_data: { explicitly_compatible_with_android: true },
+      },
       ...replacements(),
       { id: 123, version: manifest.version },
       {},
@@ -163,6 +187,8 @@ test("Mozilla uploads source and patches notes separately", async () => {
   );
   expect(calls[1].body.get("channel")).toBe("listed");
   expect(calls.at(-2).body.has("source")).toBe(true);
+  expect(calls.at(-2).body.get("approval_notes")).toContain("package-extension.js firefox ");
+  expect(calls.at(-1).headers.Authorization).toStartWith("JWT ");
   expect(calls.at(-1).method).toBe("PATCH");
   expect(JSON.parse(calls.at(-1).body).release_notes["en-GB"]).toBeTruthy();
 });

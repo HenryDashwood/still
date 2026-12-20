@@ -10,6 +10,12 @@ Still blocks scrolling video viewers on Facebook, X, Instagram and YouTube in Ch
 
 **Instagram → Following only** is a separate switch, off by default. On Home it hides suggested accounts, posts with a Follow or Sponsored label and recommendations after the caught-up message. It uses English page labels locally. Unlabelled recommendations and other languages can slip through. It does not download your following list.
 
+## Android
+
+In Firefox 142 or later, open [Still on Mozilla Add-ons](https://addons.mozilla.org/android/addon/still-feed-control/) and choose **Add to Firefox**. In Edge, look for Still in the Extensions menu. Availability depends on Microsoft’s mobile catalogue.
+
+Open **Extensions → Still** in the browser menu to change settings. Refresh open tabs and use the websites in that browser. If a link opens a native app, open the website directly in a browser tab.
+
 ## Develop
 
 Run `bun install --frozen-lockfile`, then `bun test`, `bun lint` and `bun fmt --check`. Run `bun fmt` to rewrite files. The project pins Bun canary for formatting and linting.
@@ -32,7 +38,7 @@ Run `bun run build:firefox` to create `dist/Still-firefox.zip` and an unpacked c
 
 In desktop Firefox 140 or later, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `dist/firefox/manifest.json`. Allow access to Facebook, Instagram, X and YouTube and refresh open tabs. After edits, rebuild and click **Reload**. Temporary installs last until Firefox restarts.
 
-Run `bunx web-ext lint --source-dir dist/firefox` to validate the package. For the desktop-only Mozilla listing, run `bun run build:firefox:desktop` and submit `dist/Still-firefox-desktop.zip`. This omits the Android declaration so Mozilla allows desktop-only distribution.
+Run `bunx web-ext lint --source-dir dist/firefox` to validate the package. The release workflow submits the same ZIP for desktop and Android.
 
 ## Safari
 

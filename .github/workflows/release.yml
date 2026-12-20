@@ -69,8 +69,8 @@ jobs:
           if-no-files-found: error
           path: |
             dist/Still.zip
-            dist/Still-firefox-desktop.zip
-            dist/Still-firefox-desktop-source.zip
+            dist/Still-firefox.zip
+            dist/Still-firefox-source.zip
             dist/notes.txt
 
       - name: Package dashboard artwork

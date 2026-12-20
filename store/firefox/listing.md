@@ -10,7 +10,7 @@ Keep up with people you follow without getting pulled into an endless video feed
 
 Still lets you choose how Facebook, Instagram, X and YouTube work in Firefox. By default, it blocks the scrolling video viewers on Facebook, Instagram and X while keeping videos in regular posts available.
 
-Open Still in the Firefox toolbar to change each site independently.
+Open Still from the Firefox toolbar on desktop or the Extensions menu on Android to change each site independently.
 
 • Facebook — Block Reels and the Watch feed, hide inline videos too, or switch blocking off. Enable Friends and following only to open chronological Feeds where available and hide labelled recommendations and sponsored posts.
 • YouTube — Hide Shorts and return to Home when you open a Shorts link. Regular videos stay available.
@@ -24,7 +24,7 @@ Your settings stay in this browser. Still runs locally without analytics or a se
 
 ## Dashboard fields
 
-- Platform — Firefox desktop
+- Platform — Firefox 140+ on desktop and Firefox 142+ on Android
 - Listing — https://addons.mozilla.org/en-US/firefox/addon/still-feed-control/
 - Licence — MIT
 - Language — English (US)
