@@ -1,0 +1,4 @@
+{
+  "appleVersion": "1.2.2",
+  "notes": "On mobile Facebook, choosing Also hide inline videos now hides and pauses feed videos even when Facebook loads the player after the post. Captions and reactions stay visible."
+}

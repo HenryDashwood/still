@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Still",
   "description": "Block endless videos on Facebook, Instagram, X and YouTube. Filter Facebook and Instagram recommendations.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "permissions": ["storage"],
   "action": {
     "default_popup": "popup.html",

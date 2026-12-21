@@ -100,7 +100,23 @@ html[data-still^="fb-"]
 html[data-still^="fb-"]
   :is([role="region"], [role="complementary"], [role="list"])[aria-label="Reels" i]:has(
     a[href*="/reel/"]
-  ),
+  ) {
+  display: none !important;
+}
+/* Mobile Facebook fixes both the post and its player slot to pixel heights.
+   Keep the caption and reactions in flow when the player is hidden. */
+html[data-still="fb-strict"]
+  [data-type="vscroller"]
+  > [data-type="container"]:has([data-type="video"][data-video-id]:not([role="dialog"] *)) {
+  height: auto !important;
+}
+html[data-still="fb-strict"]
+  [data-type="vscroller"]
+  > [data-type="container"]
+  > :is(
+    [data-type="container"]:has([data-type="video"][data-video-id]),
+    [data-type="video"][data-video-id]
+  ):not([role="dialog"]):not(:has([role="dialog"])),
 html[data-still="fb-strict"]
   :is(article, main, [role="main"], [role="article"], [role="feed"])
   video:not([role="dialog"] video) {

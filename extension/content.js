@@ -244,7 +244,9 @@
       video.pause();
     } else if (style === "fb-strict") {
       if (
-        video.closest('article, main, [role="main"], [role="article"], [role="feed"]') &&
+        video.closest(
+          'article, main, [role="main"], [role="article"], [role="feed"], [data-type="vscroller"] [data-type="video"][data-video-id]',
+        ) &&
         !video.closest('[role="dialog"]')
       )
         video.pause();

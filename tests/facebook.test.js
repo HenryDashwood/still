@@ -99,11 +99,19 @@ for (const host of ["facebook.com", "m.facebook.com", "www.facebook.com"]) {
         await new Promise((resolve) => window.requestAnimationFrame(resolve));
         expect(hidden()).toEqual([carousel, mobile]);
         expect(add(carousel).paused).toBe(true);
+        const scroller = mobile.parentElement;
+        const player = scroller.appendChild(document.createElement("div"));
+        player.dataset.type = "video";
+        player.dataset.videoId = "42";
+        const playing = add(player);
+        expect(playing.paused).toBe(false);
         const inline = add(post);
         expect(inline.paused).toBe(false);
         set("strict");
         expect(hidden()).toEqual([carousel, mobile]);
         expect(inline.paused).toBe(true);
+        expect(playing.paused).toBe(true);
+        expect(add(player).paused).toBe(true);
         expect(add(post).paused).toBe(true);
         expect(add(document.querySelector('[role="dialog"]')).paused).toBe(false);
         set("off");
@@ -160,7 +168,12 @@ for (const mode of ["viewer", "strict", "off"]) {
  <a id="single" href="/watch/?v=42">Video</a></nav>
  <section id="shelf" role="region" aria-label="Reels"><a href="/reel/123/">Clip</a></section>
  <div role="main"><a id="link" href="/reels/">Shared</a>
- <video id="inline"></video></div>`;
+ <video id="inline"></video></div>
+ <div data-type="vscroller"><div data-type="container" style="height:674px">
+ <div data-type="container" id="caption">Caption</div>
+ <div data-type="container" id="slot" style="height:514px"><div><div data-type="video" data-video-id="42" id="player"></div></div></div>
+ <div data-type="video" data-video-id="44" id="directPlayer"></div><div role="dialog"><div data-type="video" data-video-id="43" id="modal"></div></div>
+ </div></div>`;
       document.documentElement.dataset.still = mode === "off" ? "" : "fb-" + mode;
       const hidden = (id) =>
         window.getComputedStyle(document.getElementById(id)).display === "none";
@@ -180,6 +193,10 @@ for (const mode of ["viewer", "strict", "off"]) {
       for (const id of ["link", "profile", "single", "home", "friends", "profileTab"])
         expect(hidden(id), id).toBe(false);
       expect(hidden("inline")).toBe(mode === "strict");
+      expect(hidden("directPlayer")).toBe(mode === "strict");
+      expect(hidden("slot")).toBe(mode === "strict");
+      expect(hidden("caption")).toBe(false);
+      expect(hidden("modal")).toBe(false);
     } finally {
       await window.happyDOM.close();
     }

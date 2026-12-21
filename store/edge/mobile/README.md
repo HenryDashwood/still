@@ -18,7 +18,7 @@ Still helps people watch a video on their phone without getting pulled into an e
 
 ## 4. Android readiness
 
-Pending verification of the store package. Earlier Android tests covered the previous release and targeted fixes. Record the installed version, device, Android and Edge versions, date and results for each step. Select **Yes** only after the core checks pass. Repeat blocked checks with suitable test content.
+Verify the installed build before confirming readiness. Edge 0.3.1 missed inline Facebook players on mobile. The 0.3.2 fix was checked in isolation on a Pixel 10a running Android 17 with Edge 159.0.4402.56. Record the installed version, device, Android and Edge versions, date and results for each step. Select **Yes** only after the core checks pass. Repeat blocked checks with suitable test content.
 
 ## Reviewer materials
 

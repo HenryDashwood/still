@@ -1,4 +1,4 @@
-# Still 0.3.1 for Edge on Android
+# Still 0.3.2 for Edge on Android
 
 Extension ID: fpmcldomenddfippbaopgninfmgaakdi
 
@@ -8,7 +8,7 @@ Use a fresh Edge test profile in mobile view. Keep links in the browser. Use you
 
 | Step | Action                                                                                                             | Expected result                                                                                                                                        | Screen         |
 | ---- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| 0.1  | Install Still 0.3.1 in Edge for Android using the ID above. Allow access to all four sites. Refresh existing tabs. | Still appears under Extensions. No Still sign-in is required.                                                                                          | Edge menu      |
+| 0.1  | Install Still 0.3.2 in Edge for Android using the ID above. Allow access to all four sites. Refresh existing tabs. | Still appears under Extensions. No Still sign-in is required.                                                                                          | Edge menu      |
 | 0.2  | Open Extensions > Still in portrait. Expand each row and scroll to the last control.                               | All controls are reachable. Both feed filters are off. Instagram and X use viewer-only modes. Facebook uses Reels and Watch. YouTube uses Hide Shorts. | Still settings |
 | 1.1  | Set YouTube to Off. Open m.youtube.com and locate a Shorts shelf, a Short and a regular video. Save both links.    | A Short can open in the viewer. The regular video opens on a watch page.                                                                               | YouTube Home   |
 | 1.2  | Select Hide Shorts. Revisit Home and open the saved Short directly in Edge.                                        | Shorts shelves, cards and the Shorts shortcut disappear. The Short redirects to Home.                                                                  | YouTube Home   |
